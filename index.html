@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rolling Cubes &amp; Poliminix — senza carta e matita</title>
+<style>
+  :root{
+    --bg:#f4f1ea; --panel:#ffffff; --ink:#2b2b2b; --muted:#777;
+    --accent:#3d7bd9; --accent2:#e8912d; --ok:#3fa34d; --err:#c0392b;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.45}
+  header{padding:18px 20px 0}
+  h1{font-size:24px;margin:0 0 4px}
+  h1 .amp{color:var(--accent2)}
+  .subtitle{margin:0 0 14px;color:var(--muted);font-size:13px;max-width:900px}
+  .tabs{display:flex;gap:8px;border-bottom:2px solid #e3ddd0;padding:0 20px}
+  .tab{padding:10px 22px;font-size:16px;font-weight:600;border:none;background:none;cursor:pointer;
+       border-bottom:3px solid transparent;color:var(--muted)}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+  main{padding:16px 20px 40px;max-width:1100px;margin:0 auto}
+  .hidden{display:none !important}
+  .panel{background:var(--panel);border:1px solid #e6e0d3;border-radius:var(--radius);
+         padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+  label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+  select,input[type=text],input[type=number]{padding:7px 9px;border:1px solid #d8d2c4;border-radius:8px;
+       font-size:14px;background:#fff;color:var(--ink)}
+  input[type=number]{width:70px}
+  button{padding:8px 14px;border:1px solid #d8d2c4;border-radius:8px;background:#fff;cursor:pointer;
+         font-size:14px;color:var(--ink)}
+  button:hover{background:#f0ece2}
+  button.big{font-size:17px;font-weight:700;padding:12px 22px;background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.big:hover{filter:brightness(1.08)}
+  button.primary{background:var(--ok);color:#fff;border-color:var(--ok);font-weight:600}
+  button.warn{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+  button.danger{color:var(--err);border-color:#e5b6b0}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  h3{margin:10px 0 6px;font-size:15px}
+  .muted{color:var(--muted);font-size:12px}
+  .message{margin:10px 0;padding:10px 14px;border-radius:8px;background:#eef4fd;border:1px solid #cfdff5;
+           font-size:14px;min-height:20px}
+  .message.ok{background:#edf7ee;border-color:#c8e6cb}
+  .message.err{background:#fdeeec;border-color:#f0c8c2}
+  /* ---- dadi ---- */
+  .dice-grid{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+  .die{width:58px;height:58px;border-radius:12px;display:flex;flex-direction:column;align-items:center;
+       justify-content:center;color:#fff;font-weight:700;font-size:19px;cursor:pointer;user-select:none;
+       border:3px solid transparent;box-shadow:0 2px 4px rgba(0,0,0,.18);position:relative;padding:2px;
+       text-align:center;word-break:break-all;line-height:1.05}
+  .die small{font-size:9px;font-weight:600;opacity:.85;text-transform:uppercase;letter-spacing:.4px}
+  .die.used{opacity:.30;filter:grayscale(.4)}
+  .die.marked{outline:3px dashed #fff;outline-offset:-6px;box-shadow:0 0 0 3px var(--accent2)}
+  .die.locked{cursor:default}
+  .die .jn{position:absolute;top:-8px;right:-8px;background:#fff;color:var(--ink);border-radius:50%;
+           width:20px;height:20px;font-size:12px;display:flex;align-items:center;justify-content:center;
+           border:1px solid #ccc}
+  /* ---- composizione ---- */
+  .comp{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;padding:8px;background:#faf8f2;
+        border:1px dashed #d8d2c4;border-radius:8px;align-items:center}
+  .token{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:8px;color:#fff;
+         font-weight:700;font-size:16px}
+  .token .x{cursor:pointer;opacity:.8;font-weight:400;font-size:13px;padding:0 2px}
+  .token .x:hover{opacity:1;color:#ffd}
+  .token .mv{cursor:pointer;font-size:11px;opacity:.75;padding:0 1px}
+  .token.locked{outline:2px solid rgba(0,0,0,.25)}
+  .comp-reading{font-size:20px;font-weight:700;margin:8px 0;letter-spacing:1px;word-break:break-all}
+  .score-box{background:#faf8f2;border:1px solid #e6e0d3;border-radius:8px;padding:10px 12px;margin:8px 0;
+             font-size:14px;white-space:pre-wrap}
+  .score-box .tot{font-size:20px;font-weight:800;color:var(--accent)}
+  .score-box .bad{color:var(--err)}
+  .score-box .good{color:var(--ok)}
+  /* ---- scoreboard ---- */
+  table.sb{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px}
+  table.sb th,table.sb td{border:1px solid #e6e0d3;padding:6px 10px;text-align:left}
+  table.sb th{background:#faf8f2;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+  table.sb tr.turn td{background:#eef4fd;font-weight:600}
+  table.sb td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .turn-indicator{font-weight:700;color:var(--accent);font-size:15px}
+  .pill{display:inline-block;padding:2px 10px;border-radius:20px;background:#eef4fd;color:var(--accent);
+        font-size:12px;font-weight:700;margin-left:6px}
+  /* ---- yahtzee ---- */
+  .yh-row{cursor:pointer}
+  .yh-row.sat td{background:#edf7ee}
+  .yh-row.sat:hover td{background:#d9efdc}
+  .yh-row.done{color:var(--muted);cursor:default}
+  /* ---- Poliminix ---- */
+  .board{display:grid;gap:2px;margin:12px auto;background:#d8d2c4;padding:6px;border-radius:8px;
+         width:max-content;max-width:100%}
+  .cell{width:30px;height:30px;background:#fff;border-radius:3px;position:relative}
+  .cell.target{background:#ffe9c8;box-shadow:inset 0 0 0 2px #e8912d}
+  .cell.target.filled{box-shadow:none}
+  .cell .pc{position:absolute;inset:0;border-radius:3px}
+  .cell.hint{outline:2px dashed var(--accent);outline-offset:-2px}
+  .tray{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;padding:10px;background:#faf8f2;
+        border:1px solid #e6e0d3;border-radius:8px;min-height:70px}
+  .piece{cursor:pointer;padding:6px;border-radius:8px;border:2px solid transparent;background:#fff}
+  .piece.sel{border-color:var(--accent);background:#eef4fd}
+  .piece.placed{opacity:.35}
+  .piece svg{display:block}
+  .requirement{font-size:16px;font-weight:700;padding:10px 14px;background:#fff7e8;border:1px solid #f0dfb8;
+               border-radius:8px;margin:8px 0}
+  .dice-face{display:inline-block;padding:6px 12px;background:#fff7e8;border:1px solid #f0dfb8;border-radius:8px;
+             font-size:13px;margin-left:6px;max-width:420px;vertical-align:middle}
+  #pm-status{font-size:14px;font-weight:600;margin:6px 0}
+  .timer-big{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;margin-left:8px}
+  .timer-big.low{color:var(--err)}
+  /* ---- modale ---- */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;
+         justify-content:center;z-index:50;padding:20px}
+  .modal-content{background:#fff;border-radius:14px;padding:20px;max-width:640px;width:100%;
+                 max-height:85vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  .modal-content textarea{width:100%;min-height:260px;font-family:ui-monospace,Menlo,Consolas,monospace;
+                          font-size:13px;padding:10px;border:1px solid #d8d2c4;border-radius:8px}
+  .kbd{display:inline-block;padding:1px 7px;border:1px solid #ccc;border-bottom-width:2px;border-radius:5px;
+       font-size:12px;background:#faf8f2;font-family:ui-monospace,monospace}
+  .kit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:10px 0}
+  .kit-item{display:flex;align-items:center;gap:8px;padding:6px;border:1px solid #e6e0d3;border-radius:8px;
+            cursor:pointer;font-size:13px;background:#fff}
+  .kit-item.on{background:#eef4fd;border-color:var(--accent)}
+  .footer-note{color:var(--muted);font-size:12px;margin-top:18px;border-top:1px solid #e6e0d3;padding-top:10px}
+  @media (max-width:640px){
+    .die{width:48px;height:48px;font-size:16px}
+    .cell{width:24px;height:24px}
+    h1{font-size:20px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎲 Rolling Cubes <span class="amp">&amp;</span> 🧩 Poliminix</h1>
+  <p class="subtitle">I giochi di CreativaMente/ToKalon senza carta e matita: dadi virtuali, punteggi automatici,
+  griglia interattiva con verifica delle coperture e risolutore. Tutto in questo file, funziona offline.
+  Le facce dei dadi e le carte ufficiali non sono pubblicate nei regolamenti: i set preimpostati sono modificabili
+  (⚙️ Configura) e si possono trascrivere dal gioco fisico.</p>
+  <nav class="tabs">
+    <button id="tab-rc" class="tab active">🎲 Rolling Cubes</button>
+    <button id="tab-pm" class="tab">🧩 Poliminix</button>
+  </nav>
+</header>
+
+<main>
+<!-- ==================== ROLLING CUBES ==================== -->
+<section id="section-rc">
+  <div class="panel">
+    <div class="row">
+      <label>Versione
+        <select id="rc-version">
+          <option value="ABC">ABC — parole</option>
+          <option value="Parolandia">Parolandia — frasi</option>
+          <option value="Pytagora">Pytagora — uguaglianze</option>
+        </select>
+      </label>
+      <label>Modalità
+        <select id="rc-mode">
+          <option value="g1">Gioco 1 — Uno per volta</option>
+          <option value="g2">Gioco 2 — Tutti insieme</option>
+          <option value="g3">Gioco 3 — a turno progressivo</option>
+          <option value="yahtzee">Solitario — Yahtzee</option>
+        </select>
+      </label>
+      <button id="rc-config">⚙️ Configura dadi</button>
+      <button id="rc-help">❓ Regolamento</button>
+      <button id="rc-reset" class="danger">↺ Nuova partita</button>
+    </div>
+    <div class="row">
+      <input id="rc-newplayer" type="text" placeholder="Nome giocatore" maxlength="20">
+      <button id="rc-addplayer">＋ Aggiungi giocatore</button>
+      <label id="rc-target-wrap">Traguardo <input id="rc-target" type="number" min="1" max="999"></label>
+      <span class="muted" id="rc-mode-hint"></span>
+    </div>
+    <div id="rc-scoreboard"></div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <button id="rc-roll" class="big">🎲 Lancia i dadi</button>
+      <button id="rc-reroll" class="hidden">🎲 Rilancia dadi non usati</button>
+      <button id="rc-reroll-sel" class="hidden warn">🎲 Rilancia selezionati</button>
+      <button id="rc-clear">Svuota composizione</button>
+      <span id="rc-turn-indicator" class="turn-indicator"></span>
+    </div>
+    <div id="rc-dice" class="dice-grid"></div>
+    <div id="rc-comp-wrap">
+      <h3>Composizione <span class="muted" id="rc-comp-hint"></span></h3>
+      <div id="rc-comp" class="comp"></div>
+      <div id="rc-reading" class="comp-reading"></div>
+      <div id="rc-score" class="score-box"></div>
+      <div class="row">
+        <button id="rc-confirm" class="primary">✅ Conferma turno</button>
+        <button id="rc-g3-pass" class="hidden danger">⛔ Non riesco ad aggiungere</button>
+        <button id="rc-g3-dubito" class="hidden warn">🤨 DUBITO!</button>
+        <button id="rc-g3-complete" class="hidden primary">🏁 Parola completa</button>
+        <button id="rc-g3-newround" class="hidden big">🎲 Nuovo round</button>
+      </div>
+    </div>
+    <div id="rc-yahtzee-wrap" class="hidden"></div>
+  </div>
+  <div id="rc-message" class="message">Benvenuto! Scegli versione e modalità, aggiungi i giocatori e lancia i dadi.</div>
+</section>
+
+<!-- ==================== POLIMINIX ==================== -->
+<section id="section-pm" class="hidden">
+  <div class="panel">
+    <div class="row">
+      <label>Modalità
+        <select id="pm-mode">
+          <option value="cover">Gioco 1 — Ricopri la figura</option>
+          <option value="problem">Gioco 2 — Risolvi il problema</option>
+          <option value="draw">Disegna la tua sagoma</option>
+        </select>
+      </label>
+      <label>Griglia
+        <select id="pm-size">
+          <option value="8">8 × 8</option>
+          <option value="10" selected>10 × 10</option>
+          <option value="12">12 × 12</option>
+        </select>
+      </label>
+      <button id="pm-new" class="big">🎲 Nuova sfida</button>
+      <button id="pm-clear">Svuota</button>
+      <button id="pm-check" class="primary">✅ Verifica</button>
+      <button id="pm-solve">💡 Soluzione</button>
+      <button id="pm-kit">🧩 Configura kit</button>
+    </div>
+    <div class="row">
+      <button id="pm-turno">🎲 Dado TURNO</button><span id="pm-turno-face" class="dice-face hidden"></span>
+      <button id="pm-prova">🎲 Dado PROVA</button><span id="pm-prova-face" class="dice-face hidden"></span>
+    </div>
+    <div class="row">
+      <button id="pm-timer-btn">⏱️ Avvia timer</button>
+      <label>secondi <input id="pm-timer-secs" type="number" value="60" min="5" max="600"></label>
+      <span id="pm-timer-display" class="timer-big">--</span>
+      <span class="muted">Nei turni «tutti contro il tempo» il regolamento suggerisce 1 minuto, poi 45″, poi 30″.</span>
+    </div>
+    <div id="pm-requirement" class="requirement hidden"></div>
+    <div id="pm-players"></div>
+  </div>
+
+  <div class="panel">
+    <div id="pm-status">Modalità «Ricopri la figura»: genera una sfida o disegna una sagoma, poi trascina i polimini per ricoprirla.</div>
+    <div id="pm-board" class="board"></div>
+    <div class="row">
+      <button id="pm-rotate">🔄 Ruota <span class="kbd">R</span></button>
+      <button id="pm-flip">↔️ Ribalta <span class="kbd">F</span></button>
+      <button id="pm-remove-sel" class="danger">🗑️ Togli pezzo selezionato</button>
+      <span id="pm-selected-label" class="muted"></span>
+    </div>
+    <div id="pm-tray" class="tray"></div>
+    <div class="muted">Come si gioca: clicca un pezzo nel vassoio per selezionarlo, poi clicca sulla griglia per posarlo.
+    <span class="kbd">R</span> ruota, <span class="kbd">F</span> ribalta. Clicca un pezzo già posato per riprenderlo in mano.
+    I pezzi non si possono sovrapporre e devono stare dentro la griglia.</div>
+  </div>
+  <div id="pm-message" class="message">Benvenuto in Poliminix! «Nuova sfida» genera una sagoma sicuramente risolvibile con il tuo kit.</div>
+</section>
+
+<div class="footer-note">
+  Progetto personale ispirato ai regolamenti ufficiali CreativaMente srl / associazione ToKalon
+  (Rolling Cubes ABC, Parolandia, Pytagora; Poliminix base, mini-gioco ed espansione 7.0).
+  <b>Progetto indipendente non ufficiale</b>, senza affiliazione con CreativaMente srl, ToKalon APS
+  e gli autori dei giochi: nomi, giochi e meccaniche appartengono ai rispettivi titolari.
+  I set di dadi e il kit di polimini preimpostati sono ricostituzioni giocabili modificabili:
+  trascrivili dal tuo gioco fisico per una replica fedele.
+</div>
+</main>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-content">
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+    <div class="row" style="margin-top:14px">
+      <button id="modal-close" class="primary">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ==========================================================================
+   DATI DEI GIOCHI
+   I set predefiniti sono ricostituzioni giocabili: facce ufficiali dei dadi
+   e sagome delle carte non sono pubblicate nei regolamenti -> tutto modificabile.
+   ========================================================================== */
+const RC_COLORS = {
+  rosso:     {label:'Rosso',     hex:'#e05252'},
+  verde:     {label:'Verde',     hex:'#3fa34d'},
+  blu:       {label:'Blu',       hex:'#3d7bd9'},
+  arancione: {label:'Arancione', hex:'#e8912d'},
+  azzurro:   {label:'Azzurro',   hex:'#35b6c9'},
+  fucsia:    {label:'Fucsia',    hex:'#d63d9a'},
+  marrone:   {label:'Marrone',   hex:'#8a5a34'}
+};
+
+const RC_DEFAULT_DICE = {
+  ABC: [
+    {c:'rosso',     f:['E','A','I','O','N','R']},
+    {c:'rosso',     f:['E','A','I','O','L','T']},
+    {c:'rosso',     f:['E','A','I','S','C','D']},
+    {c:'rosso',     f:['E','O','A','R','N','T']},
+    {c:'verde',     f:['E','I','A','L','S','P']},
+    {c:'verde',     f:['O','E','A','C','D','U']},
+    {c:'verde',     f:['I','E','O','M','T','R']},
+    {c:'blu',       f:['A','E','I','U','G','V']},
+    {c:'blu',       f:['O','E','A','B','F','P']},
+    {c:'arancione', f:['E','I','O','S','N','L']},
+    {c:'arancione', f:['A','E','U','C','R','T']},
+    {c:'azzurro',   f:['Z','Q','K','J','X','=']},
+    {c:'fucsia',    f:['Y','W','H','B','≠','G']}
+  ],
+  Parolandia: [
+    {c:'verde',     f:['gatto','cane','libro','casa','sole','mare']},
+    {c:'verde',     f:['cuoco','sposa','parco','maestra','ragazzo','ragazza']},
+    {c:'verde',     f:['pane','vino','musica','gioco','strada','fiore']},
+    {c:'rosso',     f:['mangia','corre','legge','scrive','dorme','gioca']},
+    {c:'rosso',     f:['cucina','sveglia','vuole','vede','prende','porta']},
+    {c:'rosso',     f:['parla','ride','cammina','guarda','cerca','trova']},
+    {c:'blu',       f:['il','lo','la','i','gli','le']},
+    {c:'blu',       f:['un','uno','una','del','della','*nel']},
+    {c:'arancione', f:['di','a','da','in','con','su']},
+    {c:'arancione', f:['per','tra','fra','sul','nella','*al']},
+    {c:'azzurro',   f:['bello','bravo','alto','piccolo','rosso','*veloce']},
+    {c:'fucsia',    f:['io','tu','lui','lei','noi','loro']},
+    {c:'marrone',   f:['e','ma','o','perché','se','*che']}
+  ],
+  Pytagora: [
+    {c:'verde',     f:['1','3','5','7','9','1']},
+    {c:'verde',     f:['3','5','7','9','1','3']},
+    {c:'verde',     f:['5','7','9','1','3','5']},
+    {c:'verde',     f:['7','9','1','3','5','7']},
+    {c:'blu',       f:['0','2','4','6','8','0']},
+    {c:'blu',       f:['2','4','6','8','0','2']},
+    {c:'blu',       f:['4','6','8','0','2','4']},
+    {c:'blu',       f:['6','8','0','2','4','6']},
+    {c:'rosso',     f:['+','-','×','÷','+','-']},
+    {c:'rosso',     f:['×','÷','+','-','×','÷']},
+    {c:'rosso',     f:['+','×','-','÷','+','×']},
+    {c:'rosso',     f:['-','÷','+','×','-','÷']},
+    {c:'arancione', f:['=','=','=','=','=','=']}
+  ]
+};
+
+const RC_VERSIONS = {
+  ABC: {
+    label:'ABC — parole', kind:'word', targets:{g1:31, g2:25, g3:3},
+    g3name:'DUBITO!',
+    g3desc:'Si costruisce una parola lettera dopo lettera. Dal 2° dado si possono usare i jolly dichiarando la lettera. Chi aggiunge l\'ultima lettera valida vince il turno (1 pt). Attenzione al bluff: il prossimo giocatore può gridare DUBITO!',
+    yahtzee:[
+      {id:'nojolly', label:'Nessun jolly'},
+      {id:'tris',    label:'Tris (3 dadi dello stesso colore)'},
+      {id:'full',    label:'Full (3 di un colore + 2 di un altro)'},
+      {id:'poker',   label:'Poker (4 dadi dello stesso colore)'},
+      {id:'doppia',  label:'Doppia (due lettere uguali)'}
+    ]
+  },
+  Parolandia: {
+    label:'Parolandia — frasi', kind:'phrase', targets:{g1:37, g2:31, g3:3},
+    g3name:'L\'ultima parola',
+    g3desc:'Si costruisce insieme una frase di senso compiuto. A ogni turno si rilanciano solo i dadi non usati e si deve aggiungere almeno una nuova parola. Chi mette l\'ultima parola vince il turno (1 pt).',
+    yahtzee:[
+      {id:'doppiacoppia', label:'Doppia coppia (2+2 dadi di due colori)'},
+      {id:'tris',         label:'Tris (3 dadi dello stesso colore)'},
+      {id:'full',         label:'Full (3 di un colore + 2 di un altro)'},
+      {id:'6parole',      label:'6 parole (frase di almeno 6 dadi)'},
+      {id:'7colori',      label:'7 colori (almeno 1 dado per colore)'}
+    ]
+  },
+  Pytagora: {
+    label:'Pytagora — uguaglianze', kind:'math', targets:{g1:47, g2:41, g3:3},
+    g3name:'L\'ultimo dado',
+    g3desc:'Si costruisce insieme un\'uguaglianza valida. A ogni turno si rilanciano solo i dadi non usati e si deve aggiungere almeno un nuovo dado. Chi mette l\'ultimo dado vince il turno (1 pt).',
+    yahtzee:[
+      {id:'blu',    label:'Blu (3 dadi blu; +3 se tutti e 4)'},
+      {id:'verde',  label:'Verde (3 dadi verdi; +3 se tutti e 4)'},
+      {id:'rosso',  label:'Rosso (3 dadi rossi; +3 se tutti e 4)'},
+      {id:'poker',  label:'Poker (4 dadi dello stesso colore)'},
+      {id:'101',    label:'101 (un numero maggiore di 100)'}
+    ]
+  }
+};
+
+/* ---- Poliminix: pezzi (celle [x,y]) ---- */
+const PM_PIECES = {
+  F:  {cat:'pentamino', name:'F', cells:[[1,0],[2,0],[0,1],[1,1],[1,2]]},
+  I5: {cat:'pentamino', name:'I', cells:[[0,0],[1,0],[2,0],[3,0],[4,0]]},
+  L5: {cat:'pentamino', name:'L', cells:[[0,0],[0,1],[0,2],[0,3],[1,3]]},
+  P:  {cat:'pentamino', name:'P', cells:[[0,0],[1,0],[0,1],[1,1],[0,2]]},
+  N:  {cat:'pentamino', name:'N', cells:[[1,0],[1,1],[0,2],[1,2],[0,3]]},
+  T5: {cat:'pentamino', name:'T', cells:[[0,0],[1,0],[2,0],[1,1],[1,2]]},
+  U:  {cat:'pentamino', name:'U', cells:[[0,0],[2,0],[0,1],[1,1],[2,1]]},
+  V:  {cat:'pentamino', name:'V', cells:[[0,0],[0,1],[0,2],[1,2],[2,2]]},
+  W:  {cat:'pentamino', name:'W', cells:[[0,0],[0,1],[1,1],[1,2],[2,2]]},
+  X:  {cat:'pentamino', name:'X', cells:[[1,0],[0,1],[1,1],[2,1],[1,2]]},
+  Y:  {cat:'pentamino', name:'Y', cells:[[1,0],[0,1],[1,1],[1,2],[1,3]]},
+  Z:  {cat:'pentamino', name:'Z', cells:[[0,0],[1,0],[1,1],[1,2],[2,2]]},
+  I4: {cat:'tetramino', name:'I', cells:[[0,0],[1,0],[2,0],[3,0]]},
+  O:  {cat:'tetramino', name:'O', cells:[[0,0],[1,0],[0,1],[1,1]]},
+  T4: {cat:'tetramino', name:'T', cells:[[0,0],[1,0],[2,0],[1,1]]},
+  L4: {cat:'tetramino', name:'L', cells:[[0,0],[0,1],[0,2],[1,2]]},
+  S:  {cat:'tetramino', name:'S', cells:[[1,0],[2,0],[0,1],[1,1]]},
+  I3: {cat:'triminio',  name:'I', cells:[[0,0],[1,0],[2,0]]},
+  V3: {cat:'triminio',  name:'L', cells:[[0,0],[0,1],[1,1]]},
+  D2: {cat:'domino',    name:'—', cells:[[0,0],[1,0]]}
+};
+/* Kit predefinito: 8 pentamini + 4 tetramini + 2 trimini + 1 domino = 15 pezzi.
+   La composizione esatta del kit ufficiale non è pubblicata: modificalo con «Configura kit». */
+const PM_DEFAULT_KIT = ['I5','L5','P','N','T5','U','V','W','I4','O','T4','L4','I3','V3','D2'];
+
+const PM_TURNO_FACES = [
+  'Vince solo il PRIMO che completa la prova: 3 punti (gli altri 0).',
+  'Classifica: 1° 3 punti, 2° 2 punti, 3° 1 punto (in 4, l\'ultimo 0).',
+  'Tutti contro il tempo: 2 punti a chi completa entro il tempo (via via 60″, 45″, 30″).',
+  'Due carte in sequenza: 3 punti al primo che ricopre entrambe.',
+  'Mazzo libero: 3 pt con carta rossa, 2 con gialla, 1 con verde.',
+  'Jolly: il Giocatore di Turno sceglie la faccia; in alternativa due carte a testa con scelta del lato.'
+];
+const PM_PROVA_FACES = [
+  'Usare tutti e soli i polimini del riquadro in alto a SINISTRA della carta.',
+  'Usare tutti e soli i polimini del riquadro in alto al CENTRO.',
+  'Riquadro in basso a sinistra + 1, 2 o 3 polimini a propria scelta.',
+  'Riquadro in basso al centro + altri polimini liberi (1, 2 o 3).',
+  'DIVIETO: non si possono usare i polimini del riquadro in alto a DESTRA.',
+  'Usare tanti polimini quanti indicati nel riquadro in basso a destra, della superficie indicata (es. 2-3-5-5-5 = domino + 1 triminio + 3 pentamini).'
+];
+
+/* ==========================================================================
+   UTILITY PURE
+   ========================================================================== */
+function rcIsJolly(v){ return v==='=' || v==='≠'; }
+function rcFaceLabel(v){ return String(v).replace(/^\*/,''); }
+function rcIsSpecial(v){ return String(v).startsWith('*'); }
+function rcNormOp(v){
+  const s=String(v);
+  if(s==='×'||s==='x'||s==='X'||s==='*') return '×';
+  if(s==='÷'||s===':'||s==='/') return '÷';
+  if(s==='+'||s==='-'||s==='=') return s;
+  return null;
+}
+
+/* ==========================================================================
+   PUNTEGGI ROLLING CUBES  (comp = [{die, value, declared?}], dice = [{c,f,value}])
+   ========================================================================== */
+function rcScoreWord(comp, dice){
+  const lines=[]; let total=0, jollies=0;
+  const letterCounts={};
+  comp.forEach((t,i)=>{
+    const d=dice[t.die];
+    const letter=t.declared||t.value;
+    let pts;
+    if(rcIsJolly(t.value)){ jollies++; pts=(jollies===1?0:1); }
+    else pts=1;
+    total+=pts;
+    letterCounts[letter]=(letterCounts[letter]||0)+1;
+    let extra='';
+    if(!rcIsJolly(t.value)){
+      if(d.c==='azzurro'){ total+=1; extra+=' +1 azzurro'; }
+      if(d.c==='fucsia'){ total+=2; extra+=' +2 fucsia'; }
+    }
+    lines.push(`«${rcFaceLabel(t.value)}»${t.declared?` (come ${t.declared})`:''}: ${pts} pt${extra}`);
+  });
+  for(const L in letterCounts){
+    const n=letterCounts[L];
+    if(n===2){ total+=1; lines.push(`Doppia «${L}»: +1 pt`); }
+    else if(n===3){ total+=2; lines.push(`Tris «${L}»: +2 pt`); }
+  }
+  return {total, lines};
+}
+
+function rcScorePhrase(comp, dice){
+  const lines=[]; let total=0;
+  comp.forEach(t=>{
+    const special=rcIsSpecial(t.value);
+    total+=1;
+    let extra='';
+    if(special){ total+=1; extra=' +1 parola speciale'; }
+    lines.push(`«${rcFaceLabel(t.value)}»: 1 pt${extra}`);
+  });
+  const n=comp.length;
+  if(n===12){ total+=1; lines.push('Usati 12 dadi su 13: +1 pt'); }
+  if(n===13){ total+=2; lines.push('Usati tutti i 13 dadi: +2 pt'); }
+  return {total, lines};
+}
+
+/* Pytagora: analizza e valuta l'uguaglianza; punteggio per dado:
+   - numero: 1 pt + 1 per ogni cifra alla sua destra nello stesso numero (decina=2, centinaio=3...)
+   - + e -: 1 pt; ×: 2 pt (1 se si moltiplica per 1); ÷: 3 pt (1 se si divide per 1); =: 1 pt
+   Vincoli: un solo =, lati non vuoti, grammatica num( op num)*, no zeri iniziali,
+   no ×/÷ per zero, divisioni esatte, lati diversi tra loro, valori uguali. */
+function rcScoreMath(comp, dice){
+  const errors=[], lines=[];
+  if(comp.length===0) return {valid:false, errors:['Composizione vuota.'], total:0, lines:[]};
+  const toks=comp.map(t=>({die:t.die, raw:t.value, v:rcNormOp(t.value)||String(t.value), color:dice[t.die]?dice[t.die].c:''}));
+  const eqs=toks.filter(t=>t.v==='=');
+  if(eqs.length!==1) errors.push(eqs.length===0?'Manca il dado «=».':'Servono esattamente un dado «=».');
+  const left=[], right=[];
+  let cur=left;
+  for(const t of toks){ if(t.v==='='){ cur=right; } else cur.push(t); }
+
+  function parseSide(ts, name){
+    if(ts.length===0){ errors.push(`Il lato ${name} è vuoto.`); return null; }
+    const items=[]; let curNum=null;
+    for(const t of ts){
+      const op=rcNormOp(t.v);
+      if(op && op!=='='){ curNum=null; items.push({type:'op', token:t, op}); }
+      else{
+        if(!/^\d+$/.test(t.v)){ errors.push(`«${t.raw}» non è un numero né un operatore valido.`); return null; }
+        if(curNum){ curNum.tokens.push(t); curNum.str+=t.v; }
+        else { curNum={type:'num', tokens:[t], str:t.v}; items.push(curNum); }
+      }
+    }
+    if(items[0].type!=='num'){ errors.push(`Il lato ${name} deve iniziare con un numero.`); return null; }
+    if(items[items.length-1].type!=='num'){ errors.push(`Il lato ${name} deve finire con un numero.`); return null; }
+    for(let i=0;i<items.length;i++){
+      if(i%2===0 && items[i].type!=='num'){ errors.push(`Due operatori di fila sul lato ${name}.`); return null; }
+      if(i%2===1 && items[i].type!=='op'){ errors.push(`Manca un operatore sul lato ${name}.`); return null; }
+    }
+    for(const it of items){
+      if(it.type==='num' && it.str.length>1 && it.str[0]==='0')
+        errors.push(`Lo zero non può stare all'inizio di un numero («${it.str}»).`);
+    }
+    return items;
+  }
+  const L=parseSide(left,'sinistro'), R=parseSide(right,'destro');
+  if(!L||!R) return {valid:false, errors, total:0, lines:[]};
+
+  function canon(items){ return items.map(it=>it.type==='num'?it.str:it.op).join(' '); }
+  if(canon(L)===canon(R)) errors.push('Uguaglianza banale: i due lati sono identici (come 963=963).');
+
+  function evalSide(items, name){
+    const nums=[parseInt(items[0].str,10)], ops=[];
+    for(let i=1;i<items.length;i+=2){ ops.push(items[i].op); nums.push(parseInt(items[i+1].str,10)); }
+    const n2=[nums[0]], o2=[];
+    for(let i=0;i<ops.length;i++){
+      const op=ops[i], n=nums[i+1], top=n2[n2.length-1];
+      if(op==='×'){
+        if(n===0){ errors.push('Non si può moltiplicare per zero.'); return null; }
+        n2[n2.length-1]=top*n;
+      } else if(op==='÷'){
+        if(n===0){ errors.push('Non si può dividere per zero.'); return null; }
+        if(top%n!==0){ errors.push(`Divisione non esatta sul lato ${name} (${top} : ${n}).`); return null; }
+        n2[n2.length-1]=top/n;
+      } else { o2.push(op); n2.push(n); }
+    }
+    let acc=n2[0];
+    for(let i=0;i<o2.length;i++) acc = o2[i]==='+' ? acc+n2[i+1] : acc-n2[i+1];
+    return acc;
+  }
+  const lv=evalSide(L,'sinistro'), rv=evalSide(R,'destro');
+  if(lv===null||rv===null) return {valid:false, errors, total:0, lines:[]};
+  if(lv!==rv) errors.push(`I due lati non sono uguali: ${lv} ≠ ${rv}.`);
+
+  /* punteggio */
+  let total=0;
+  function scoreSide(items, name){
+    items.forEach((it,idx)=>{
+      if(it.type==='num'){
+        const lens=it.tokens.map(t=>String(t.v).length);
+        let right=0;
+        for(let k=it.tokens.length-1;k>=0;k--){
+          const pts=1+right;
+          total+=pts;
+          lines.push(`${name}: cifra «${it.tokens[k].v}» del numero ${it.str}: ${pts} pt`);
+          right+=lens[k];
+        }
+      } else {
+        const next=items[idx+1];
+        const rightVal=next?parseInt(next.str,10):null;
+        let pts=1;
+        if(it.op==='×') pts = (rightVal===1?1:2);
+        if(it.op==='÷') pts = (rightVal===1?1:3);
+        total+=pts;
+        lines.push(`${name}: operatore ${it.op}: ${pts} pt`);
+      }
+    });
+  }
+  scoreSide(L,'Sinistra'); scoreSide(R,'Destra');
+  const eqTok=eqs[0];
+  if(eqTok){ total+=1; lines.push('Dado «=»: 1 pt'); }
+  if(errors.length) return {valid:false, errors, total:0, lines:[]};
+  return {valid:true, errors:[], total, lines, leftVal:lv, rightVal:rv};
+}
+
+function rcScore(comp, dice, kind){
+  if(kind==='word') return Object.assign({valid:true, errors:[]}, rcScoreWord(comp,dice));
+  if(kind==='phrase') return Object.assign({valid:true, errors:[]}, rcScorePhrase(comp,dice));
+  return rcScoreMath(comp,dice);
+}
+
+/* numeri formati nella composizione math (per combo «101») */
+function rcMathNumbers(comp){
+  const out=[]; let cur='';
+  for(const t of comp){
+    const v=rcNormOp(t.value);
+    if(v && v!=='='){ if(cur){ out.push(cur); cur=''; } }
+    else if(/^\d+$/.test(String(t.value))) cur+=String(t.value);
+    else { if(cur){ out.push(cur); cur=''; } }
+  }
+  if(cur) out.push(cur);
+  return out.map(Number);
+}
+
+/* combinazioni Yahtzee soddisfatte dalla composizione */
+function rcCombosSatisfied(version, comp, dice){
+  const sat={};
+  const colorCount={};
+  comp.forEach(t=>{ const c=dice[t.die].c; colorCount[c]=(colorCount[c]||0)+1; });
+  const counts=Object.values(colorCount).sort((a,b)=>b-a);
+  if(version==='ABC'){
+    const letters={};
+    comp.forEach(t=>{ const L=t.declared||t.value; letters[L]=(letters[L]||0)+1; });
+    sat.nojolly = comp.every(t=>!rcIsJolly(t.value));
+    sat.tris  = counts.some(n=>n>=3);
+    sat.poker = counts.some(n=>n>=4);
+    sat.full  = counts.length>=2 && counts[0]>=3 && counts[1]>=2;
+    sat.doppia= Object.values(letters).some(n=>n>=2);
+  } else if(version==='Parolandia'){
+    sat.doppiacoppia = counts.filter(n=>n>=2).length>=2;
+    sat.tris  = counts.some(n=>n>=3);
+    sat.full  = counts.length>=2 && counts[0]>=3 && counts[1]>=2;
+    sat['6parole'] = comp.length>=6;
+    sat['7colori'] = Object.keys(colorCount).length>=7;
+  } else {
+    sat.blu   =(colorCount.blu||0)>=3;
+    sat.verde =(colorCount.verde||0)>=3;
+    sat.rosso =(colorCount.rosso||0)>=3;
+    sat.poker = counts.some(n=>n>=4);
+    sat['101'] = rcMathNumbers(comp).some(n=>n>100);
+  }
+  return sat;
+}
+/* ==========================================================================
+   ROLLING CUBES — stato, motore di gioco e interfaccia
+   ========================================================================== */
+const RC = {
+  version:'ABC', mode:'g1',
+  customCfg:{},                 // override dadi per versione (persistiti)
+  dice:[],                      // [{c,f,value,mark}]
+  comp:[],                      // [{die,value,declared,locked}]
+  players:[],                   // [{name,total,rounds:[],sheet:{}}]
+  current:0,
+  phase:'needRoll',             // needRoll | composing | over | yRoll | yBuild
+  target:31,
+  turnScores:{}, round:1, sharedRollDone:false,
+  g3:{lastContributor:-1, addedThisTurn:0, roundActive:false, startPlayer:0, rerollUsed:false},
+  yh:{penalty:0, rerolled:0, rolled:false}
+};
+
+function rcCfg(){ return RC.customCfg[RC.version] || RC_DEFAULT_DICE[RC.version]; }
+function rcKind(){ return RC_VERSIONS[RC.version].kind; }
+function rcUsedSet(){ const s=new Set(); RC.comp.forEach(t=>s.add(t.die)); return s; }
+function rcPlayerName(i){ return RC.players[i]?RC.players[i].name:'—'; }
+
+function rcBuildDice(){
+  RC.dice = rcCfg().map(d=>({c:d.c, f:d.f.slice(), value:null, mark:false}));
+  RC.comp=[];
+}
+function rcRollDice(idxs){
+  idxs.forEach(i=>{ const d=RC.dice[i]; d.value=d.f[Math.floor(Math.random()*d.f.length)]; d.mark=false; });
+}
+function rcAllIdx(){ return RC.dice.map((_,i)=>i); }
+function rcUnusedIdx(){ const u=rcUsedSet(); return RC.dice.map((_,i)=>i).filter(i=>!u.has(i)); }
+
+/* ---------- messaggi e modale ---------- */
+function rcMsg(text, type){
+  const m=document.getElementById('rc-message');
+  m.textContent=text; m.className='message'+(type?' '+type:'');
+}
+function modalOpen(title, html){
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-body').innerHTML=html;
+  document.getElementById('modal').classList.remove('hidden');
+}
+function modalClose(){ document.getElementById('modal').classList.add('hidden'); }
+
+/* ---------- composizione ---------- */
+function rcAddToken(i){
+  const d=RC.dice[i];
+  if(d.value===null||d.value===undefined){ rcMsg('Prima lancia i dadi.','err'); return; }
+  const token={die:i, value:d.value, declared:null, locked:false};
+  if(rcKind()==='word' && rcIsJolly(d.value)){
+    modalOpen('Jolly «'+d.value+'»', `
+      <p>Quale lettera rappresenta questo jolly?</p>
+      <input id="jolly-input" type="text" maxlength="1" style="font-size:22px;width:70px;text-transform:uppercase;text-align:center">
+      <p class="muted">«=” può copiare una lettera già presente; «≠” deve essere una lettera diversa da tutte le altre della parola.</p>
+      <div class="row"><button id="jolly-ok" class="primary">Conferma</button></div>`);
+    const inp=document.getElementById('jolly-input'); inp.focus();
+    document.getElementById('jolly-ok').onclick=()=>{
+      const L=(inp.value||'').toUpperCase();
+      if(!/^[A-Z]$/.test(L)){ rcMsg('Inserisci una singola lettera (A–Z).','err'); return; }
+      if(d.value==='≠'){
+        const others=RC.comp.filter(t=>t.die!==i).map(t=>t.declared||t.value);
+        if(others.includes(L)){ rcMsg(`«≠» deve essere una lettera diversa dalle altre: «${L}» è già presente.`,'err'); return; }
+      }
+      token.declared=L; modalClose(); rcPushToken(token);
+    };
+  } else rcPushToken(token);
+}
+function rcPushToken(token){
+  RC.comp.push(token);
+  if(RC.mode==='g3' && RC.g3.roundActive) RC.g3.addedThisTurn++;
+  rcRender(); saveState();
+}
+function rcRemoveToken(idx){
+  const t=RC.comp[idx];
+  if(RC.mode==='g3' && t.locked){ rcMsg('I dadi usati nei turni precedenti non si possono togliere (si possono solo spostare).','err'); return; }
+  RC.comp.splice(idx,1);
+  rcRender(); saveState();
+}
+function rcMoveToken(idx,dir){
+  const j=idx+dir;
+  if(j<0||j>=RC.comp.length) return;
+  const tmp=RC.comp[idx]; RC.comp[idx]=RC.comp[j]; RC.comp[j]=tmp;
+  rcRender(); saveState();
+}
+function rcClearComp(){
+  if(RC.mode==='g3'){ RC.comp=RC.comp.filter(t=>t.locked); }
+  else RC.comp=[];
+  rcRender(); saveState();
+}
+
+/* ---------- click su un dado ---------- */
+function rcDieClick(i){
+  const inComp=RC.comp.findIndex(t=>t.die===i);
+  if(RC.mode==='yahtzee'){
+    if(RC.phase!=='yBuild'){ rcMsg('Lancia prima i dadi.','err'); return; }
+    if(inComp>=0){ RC.comp.splice(inComp,1); rcRender(); saveState(); return; }
+    rcAddToken(i); return;
+  }
+  if(RC.mode==='g3'){
+    if(!RC.g3.roundActive){ rcMsg('Inizia un nuovo round.','err'); return; }
+    if(inComp>=0){ rcRemoveToken(inComp); return; }
+    rcAddToken(i); return;
+  }
+  /* g1 / g2 */
+  if(RC.phase!=='composing'){ rcMsg('Prima lancia i dadi.','err'); return; }
+  if(inComp>=0){ RC.comp.splice(inComp,1); rcRender(); saveState(); return; }
+  rcAddToken(i);
+}
+
+/* ---------- punteggio dal vivo ---------- */
+function rcLiveScore(){ return rcScore(RC.comp, RC.dice, rcKind()); }
+function rcReading(){
+  if(rcKind()==='word') return RC.comp.map(t=>t.declared||rcFaceLabel(t.value)).join('');
+  if(rcKind()==='phrase') return RC.comp.map(t=>rcFaceLabel(t.value)).join(' ');
+  let s='';
+  RC.comp.forEach(t=>{
+    const v=rcNormOp(t.value);
+    if(v && v!=='=') s+=' '+v+' ';
+    else if(v==='=') s+=' = ';
+    else s+=String(t.value);
+  });
+  return s.replace(/\s+/g,' ').trim();
+}
+
+/* ---------- rendering ---------- */
+function rcRender(){
+  rcRenderDice(); rcRenderComp(); rcRenderScore(); rcRenderScoreboard();
+  rcRenderButtons(); rcRenderYahtzee();
+  const ti=document.getElementById('rc-turn-indicator');
+  if(RC.players.length===0){ ti.textContent='Aggiungi almeno un giocatore.'; }
+  else if(RC.mode==='yahtzee'){
+    const done=RC.players[RC.current]?Object.keys(RC.players[RC.current].sheet||{}).length:0;
+    ti.textContent=`Yahtzee — tocca a ${rcPlayerName(RC.current)} (riga ${Math.min(done+1,5)}/5)`;
+  } else if(RC.mode==='g3'){
+    ti.textContent=RC.g3.roundActive?`Round ${RC.round} — tocca a ${rcPlayerName(RC.current)}`:`Round ${RC.round} — premi «Nuovo round»`;
+  } else {
+    ti.textContent=`Round ${RC.round} — tocca a ${rcPlayerName(RC.current)}`;
+  }
+  document.getElementById('rc-target-wrap').classList.toggle('hidden', RC.mode==='yahtzee');
+  document.getElementById('rc-mode-hint').textContent =
+    RC.mode==='g3' ? RC_VERSIONS[RC.version].g3name+' — '+RC_VERSIONS[RC.version].g3desc :
+    RC.mode==='yahtzee' ? '5 righe a testa; ogni dado rilanciato costa 1 punto.' :
+    RC.mode==='g2' ? 'Un unico lancio vale per tutti: ognuno compone la propria combinazione.' :
+    'Ogni giocatore lancia i propri 13 dadi al proprio turno.';
+}
+function rcRenderDice(){
+  const wrap=document.getElementById('rc-dice'); wrap.innerHTML='';
+  const used=rcUsedSet();
+  RC.dice.forEach((d,i)=>{
+    const el=document.createElement('div');
+    el.className='die'+(used.has(i)?' used':'')+(d.mark?' marked':'');
+    el.style.background=RC_COLORS[d.c]?RC_COLORS[d.c].hex:'#999';
+    const label=d.value===null||d.value===undefined?'?':rcFaceLabel(d.value);
+    el.innerHTML=`<span>${esc(label)}</span><small>${esc(RC_COLORS[d.c]?RC_COLORS[d.c].label:d.c)}</small>`+
+      (rcIsSpecial(d.value)?'<span class="jn">★</span>':'');
+    el.title='Dado '+(i+1)+' — clicca per '+(used.has(i)?'togliere dalla composizione':'usare')+(RC.mode==='yahtzee'?' (Shift+clic: seleziona per il rilancio)':'');
+    el.onclick=(e)=>{
+      if(RC.mode==='yahtzee'&&RC.phase==='yBuild'&&e.shiftKey){
+        if(RC.comp.some(t=>t.die===i)){ rcMsg('Togli prima il dado dalla composizione per rilanciarlo.','err'); return; }
+        RC.dice[i].mark=!RC.dice[i].mark; rcRender(); return;
+      }
+      rcDieClick(i);
+    };
+    wrap.appendChild(el);
+  });
+}
+function rcRenderComp(){
+  const wrap=document.getElementById('rc-comp'); wrap.innerHTML='';
+  RC.comp.forEach((t,idx)=>{
+    const d=RC.dice[t.die];
+    const chip=document.createElement('span');
+    chip.className='token'+(t.locked?' locked':'');
+    chip.style.background=RC_COLORS[d.c]?RC_COLORS[d.c].hex:'#999';
+    const label=rcFaceLabel(t.value)+(t.declared?`→${t.declared}`:'');
+    chip.innerHTML=`<span>${esc(label)}</span>`+
+      `<span class="mv" data-mv="-1">◀</span><span class="mv" data-mv="1">▶</span>`+
+      (t.locked?'<span title="bloccato">🔒</span>':'<span class="x" data-x="1">✕</span>');
+    chip.querySelector('.x')?.addEventListener('click',()=>rcRemoveToken(idx));
+    chip.querySelectorAll('.mv').forEach(m=>m.addEventListener('click',()=>rcMoveToken(idx,parseInt(m.dataset.mv,10))));
+    wrap.appendChild(chip);
+  });
+  document.getElementById('rc-reading').textContent=rcReading();
+  document.getElementById('rc-comp-hint').textContent =
+    rcKind()==='word'?'— clicca i dadi per comporre la parola (i jolly chiedono la lettera)':
+    rcKind()==='phrase'?'— clicca i dadi per comporre la frase (★ = parola speciale, +1 pt)':
+    '— componi un\'uguaglianza valida: numeri adiacenti formano numeri multi-cifra';
+}
+function rcRenderScore(){
+  const box=document.getElementById('rc-score');
+  if(RC.comp.length===0){ box.innerHTML='<span class="muted">La composizione è vuota.</span>'; return; }
+  const sc=rcLiveScore();
+  let html='';
+  if(!sc.valid){
+    html='<span class="bad">✗ Composizione non valida:</span>\n'+sc.errors.map(e=>'• '+esc(e)).join('\n');
+  } else {
+    html=`<span class="tot">${sc.total} punti</span>`+
+      (RC.mode==='yahtzee'?`\n− ${RC.yh.penalty} pt di rilanci = <b>${Math.max(0,sc.total-RC.yh.penalty)}</b>`:'')+
+      `\n<span class="muted">${sc.lines.map(esc).join('\n')}</span>`;
+    if(rcKind()!=='math') html+='\n<span class="muted">La validità della parola/frase la decide il tavolo (maggioranza).</span>';
+    else html+=`\n<span class="good">✓ ${sc.leftVal} = ${sc.rightVal}</span>`;
+  }
+  box.innerHTML=html.replace(/\n/g,'<br>');
+}
+function rcRenderScoreboard(){
+  const wrap=document.getElementById('rc-scoreboard');
+  if(RC.players.length===0){ wrap.innerHTML='<p class="muted">Nessun giocatore: aggiungine uno qui sopra.</p>'; return; }
+  if(RC.mode==='yahtzee'){ rcRenderYahtzeeSheets(wrap); return; }
+  let html='<table class="sb"><tr><th>Giocatore</th><th>Totale</th><th>Ultimo round</th><th>Round giocati</th><th></th></tr>';
+  RC.players.forEach((p,i)=>{
+    const last=p.rounds.length?p.rounds[p.rounds.length-1]:'—';
+    html+=`<tr class="${i===RC.current?'turn':''}"><td>${esc(p.name)}</td><td class="num"><b>${p.total}</b></td>`+
+          `<td class="num">${last}</td><td class="num">${p.rounds.length}</td>`+
+          `<td><button class="danger" data-del="${i}" title="Rimuovi">✕</button></td></tr>`;
+  });
+  html+='</table>';
+  wrap.innerHTML=html;
+  wrap.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>rcRemovePlayer(parseInt(b.dataset.del,10)));
+}
+function rcRenderYahtzeeSheets(wrap){
+  const combos=RC_VERSIONS[RC.version].yahtzee;
+  let html='';
+  RC.players.forEach((p,i)=>{
+    const sheet=p.sheet||{};
+    const total=Object.values(sheet).reduce((a,b)=>a+(b||0),0);
+    const isCur=i===RC.current && RC.phase==='yBuild';
+    const sat=isCur?rcCombosSatisfied(RC.version,RC.comp,RC.dice):{};
+    html+=`<h3>${esc(p.name)} ${i===RC.current?'<span class="pill">in turno</span>':''} — totale <b>${total}</b></h3>`;
+    html+='<table class="sb"><tr><th>Combinazione</th><th>Punti</th></tr>';
+    combos.forEach(c=>{
+      const done=sheet[c.id]!==undefined && sheet[c.id]!==null;
+      const canClick=isCur && !done;
+      const satisfied=canClick && sat[c.id];
+      html+=`<tr class="yh-row ${done?'done':''} ${satisfied?'sat':''}" data-p="${i}" data-row="${c.id}">`+
+        `<td>${c.label}${satisfied?' ✓':''}</td><td class="num">${done?sheet[c.id]:(canClick?'…':'')}</td></tr>`;
+    });
+    html+='</table>';
+  });
+  wrap.innerHTML=html;
+  wrap.querySelectorAll('.yh-row').forEach(tr=>{
+    tr.onclick=()=>rcYahtzeeScore(parseInt(tr.dataset.p,10), tr.dataset.row);
+  });
+}
+function rcRenderYahtzee(){
+  const w=document.getElementById('rc-yahtzee-wrap');
+  w.classList.toggle('hidden', RC.mode!=='yahtzee');
+  document.getElementById('rc-comp-wrap').classList.toggle('hidden', false);
+}
+function rcRenderButtons(){
+  const show=(id,vis)=>{ document.getElementById(id).classList.toggle('hidden',!vis); };
+  const dis=(id,d)=>{ document.getElementById(id).disabled=d; };
+  const isG1G2=(RC.mode==='g1'||RC.mode==='g2');
+  show('rc-roll', (isG1G2 && RC.phase==='needRoll') || (RC.mode==='yahtzee' && RC.phase==='yRoll'));
+  if(RC.mode==='g2') dis('rc-roll', RC.sharedRollDone);
+  show('rc-reroll', RC.mode==='g3' && RC.g3.roundActive);
+  if(RC.mode==='g3') dis('rc-reroll', RC.g3.rerollUsed || RC.current===RC.g3.startPlayer);
+  show('rc-reroll-sel', RC.mode==='yahtzee' && RC.phase==='yBuild');
+  show('rc-clear', RC.mode!=='g3' && RC.comp.length>0);
+  show('rc-confirm', (isG1G2 && RC.phase==='composing') || (RC.mode==='g3' && RC.g3.roundActive));
+  const confirmBtn=document.getElementById('rc-confirm');
+  confirmBtn.textContent = RC.mode==='g3' ? '✋ Fine turno' : '✅ Conferma turno';
+  if(RC.mode==='g3') dis('rc-confirm', RC.g3.addedThisTurn===0);
+  show('rc-g3-pass', RC.mode==='g3' && RC.g3.roundActive);
+  show('rc-g3-dubito', RC.mode==='g3' && RC.version==='ABC' && RC.g3.roundActive &&
+       RC.comp.length>0 && RC.g3.lastContributor>=0 && RC.g3.lastContributor!==RC.current);
+  show('rc-g3-complete', RC.mode==='g3' && RC.version==='ABC' && RC.g3.roundActive &&
+       RC.comp.length>=3 && RC.g3.addedThisTurn>0);
+  show('rc-g3-newround', RC.mode==='g3' && !RC.g3.roundActive);
+}
+
+/* ---------- flussi di gioco ---------- */
+function rcDoRoll(){
+  if(RC.players.length===0){ rcMsg('Aggiungi almeno un giocatore.','err'); return; }
+  if(RC.mode==='yahtzee'){
+    rcRollDice(rcAllIdx()); RC.yh={penalty:0,rerolled:0,rolled:true}; RC.phase='yBuild'; RC.comp=[];
+    rcMsg(`Tocca a ${rcPlayerName(RC.current)}: componi la combinazione, poi clicca una riga del tuo segnapunti. Per rilanciare: Shift+clic sui dadi (max 5, −1 pt ciascuno) e poi «Rilancia selezionati».`);
+    rcRender(); saveState(); return;
+  }
+  if(RC.mode==='g2' && RC.sharedRollDone){ rcMsg('Il lancio di questo round è già stato fatto: vale per tutti.','err'); return; }
+  rcRollDice(rcAllIdx());
+  RC.phase='composing'; RC.comp=[];
+  if(RC.mode==='g2') RC.sharedRollDone=true;
+  rcMsg(`Dadi lanciati! Tocca a ${rcPlayerName(RC.current)}: componi la tua combinazione e conferma.`);
+  rcRender(); saveState();
+}
+function rcDoRerollUnused(){
+  if(RC.mode!=='g3'||!RC.g3.roundActive) return;
+  if(RC.g3.rerollUsed){ rcMsg('Hai già rilanciato in questo turno.','err'); return; }
+  rcRollDice(rcUnusedIdx()); RC.g3.rerollUsed=true;
+  rcMsg('Dadi non usati rilanciati. Aggiungi almeno un nuovo dado o una nuova parola e poi «Fine turno».');
+  rcRender(); saveState();
+}
+function rcDoRerollSelected(){
+  const marked=RC.dice.map((d,i)=>d.mark?i:-1).filter(i=>i>=0);
+  if(marked.length===0){ rcMsg('Seleziona i dadi da rilanciare (clicca su di essi).','err'); return; }
+  if(RC.yh.rerolled+marked.length>5){ rcMsg('Puoi rilanciare al massimo 5 dadi in totale per turno.','err'); return; }
+  RC.comp=RC.comp.filter(t=>!marked.includes(t.die));
+  rcRollDice(marked);
+  RC.yh.rerolled+=marked.length; RC.yh.penalty=RC.yh.rerolled;
+  rcMsg(`${marked.length} dadi rilanciati (penalità complessiva: −${RC.yh.penalty} pt).`);
+  rcRender(); saveState();
+}
+function rcDoConfirm(){
+  if(RC.players.length===0){ rcMsg('Aggiungi almeno un giocatore.','err'); return; }
+  const sc=rcLiveScore();
+  if(RC.comp.length===0){ rcMsg('Composizione vuota: usa almeno un dado.','err'); return; }
+  if(!sc.valid){ rcMsg('Composizione non valida: '+sc.errors[0],'err'); return; }
+  if(RC.mode==='g3'){
+    /* fine turno del gioco 3 */
+    RC.comp.forEach(t=>t.locked=true);
+    RC.g3.lastContributor=RC.current;
+    RC.g3.addedThisTurn=0; RC.g3.rerollUsed=false;
+    RC.current=(RC.current+1)%RC.players.length;
+    rcMsg(`Turno chiuso. Tocca a ${rcPlayerName(RC.current)}: rilancia i dadi non usati e aggiungi almeno una novità.`);
+    rcRender(); saveState(); return;
+  }
+  /* g1 / g2 */
+  RC.turnScores[RC.current]=sc.total;
+  rcMsg(`${rcPlayerName(RC.current)}: ${sc.total} punti.`);
+  RC.comp=[];
+  const n=RC.players.length;
+  if(RC.current===n-1){ rcEndRound(); return; }
+  RC.current++;
+  if(RC.mode==='g1'){ RC.dice.forEach(d=>{d.value=null;d.mark=false;}); RC.phase='needRoll';
+    rcMsg(`Tocca a ${rcPlayerName(RC.current)}: lancia i tuoi dadi.`); }
+  rcRender(); saveState();
+}
+function rcEndRound(){
+  const n=RC.players.length;
+  let best=-1,bestIdx=[];
+  RC.players.forEach((p,i)=>{ const s=RC.turnScores[i]||0;
+    if(s>best){best=s;bestIdx=[i];} else if(s===best){bestIdx.push(i);} });
+  let bonusMsg='';
+  if(best>0){
+    if(bestIdx.length===1){ RC.players[bestIdx[0]].total+=2;
+      bonusMsg=` Bonus miglior punteggio: +2 a ${RC.players[bestIdx[0]].name}.`; }
+    else { bestIdx.forEach(i=>RC.players[i].total+=1);
+      bonusMsg=` Bonus condiviso: +1 a ${bestIdx.map(i=>RC.players[i].name).join(' e ')}.`; }
+  }
+  RC.players.forEach((p,i)=>p.rounds.push(RC.turnScores[i]||0));
+  RC.turnScores={}; RC.round++; RC.current=0; RC.comp=[];
+  RC.dice.forEach(d=>{d.value=null;d.mark=false;});
+  RC.sharedRollDone=false; RC.phase='needRoll';
+  /* vittorie */
+  const winners=RC.players.map((p,i)=>({i,t:p.total})).filter(x=>x.t>=RC.target);
+  if(winners.length===1){
+    RC.phase='over';
+    rcMsg(`🏆 ${RC.players[winners[0].i].name} vince con ${winners[0].t} punti (traguardo ${RC.target})!${bonusMsg} Premi «Nuova partita» per rigiocare.`,'ok');
+  } else if(winners.length>1){
+    rcMsg(`Pari merito in testa a ${winners.map(w=>RC.players[w.i].name).join(' e ')}: si continua con un round di spareggio.${bonusMsg}`,'ok');
+  } else {
+    rcMsg(`Round ${RC.round-1} chiuso.${bonusMsg} Round ${RC.round}: tocca a ${rcPlayerName(0)}.`);
+  }
+  rcRender(); saveState();
+}
+/* ---------- gioco 3 ---------- */
+function rcG3NewRound(){
+  if(RC.players.length===0){ rcMsg('Aggiungi almeno un giocatore.','err'); return; }
+  rcRollDice(rcAllIdx());
+  RC.comp=[];
+  RC.g3={lastContributor:-1, addedThisTurn:0, roundActive:true,
+         startPlayer:(RC.g3.startPlayer+1)%RC.players.length, rerollUsed:false};
+  RC.current=RC.g3.startPlayer;
+  rcMsg(`Nuovo round di ${RC_VERSIONS[RC.version].g3name}! Tocca a ${rcPlayerName(RC.current)}.`);
+  rcRender(); saveState();
+}
+function rcG3Pass(){
+  if(!RC.g3.roundActive) return;
+  const lp=RC.g3.lastContributor;
+  RC.g3.roundActive=false;
+  if(lp<0){ rcMsg('Nessuno ha ancora aggiunto nulla: si riparte con un nuovo round.'); rcRender(); saveState(); return; }
+  RC.players[lp].total+=1;
+  const t=RC.target;
+  if(RC.players[lp].total>=t){
+    rcMsg(`🏆 ${RC.players[lp].name} ha messo l\'ultima aggiunta e vince il round (+1 pt). Totale ${RC.players[lp].total}/${t}: vince la partita! Premi «Nuovo round» per continuare a giocare.`,'ok');
+  } else {
+    rcMsg(`${RC.players[lp].name} ha messo l\'ultima aggiunta valida: +1 pt (totale ${RC.players[lp].total}/${t}). Nuovo round!`);
+  }
+  rcRender(); saveState();
+}
+function rcG3Dubito(){
+  const lp=RC.g3.lastContributor, ch=RC.current;
+  modalOpen('🤨 DUBITO!', `
+    <p><b>${esc(rcPlayerName(ch))}</b> mette in dubbio la parola di <b>${esc(rcPlayerName(lp))}</b>:
+    «${esc(rcReading())}…» esiste davvero una parola che inizia così?</p>
+    <div class="row">
+      <button id="dub-si" class="primary">La parola ESISTE → +1 a ${esc(rcPlayerName(lp))}</button>
+      <button id="dub-no" class="warn">Era un BLUFF → +1 a ${esc(rcPlayerName(ch))}</button>
+    </div>`);
+  const end=(winnerIdx,why)=>{
+    RC.players[winnerIdx].total+=1;
+    RC.g3.roundActive=false; modalClose();
+    rcMsg(`${why} +1 pt a ${RC.players[winnerIdx].name} (totale ${RC.players[winnerIdx].total}/${RC.target}). Nuovo round!`,'ok');
+    rcRender(); saveState();
+  };
+  document.getElementById('dub-si').onclick=()=>end(lp,'Parola valida: il bluff è riuscito.');
+  document.getElementById('dub-no').onclick=()=>end(ch,'Bluff scoperto!');
+}
+function rcG3Complete(){
+  const w=RC.current;
+  RC.players[w].total+=1;
+  RC.g3.roundActive=false;
+  rcMsg(`🏁 «${rcReading()}» è una parola completa! +1 pt a ${RC.players[w].name} (totale ${RC.players[w].total}/${RC.target}). Nuovo round!`,'ok');
+  rcRender(); saveState();
+}
+/* ---------- yahtzee ---------- */
+function rcYahtzeeScore(pIdx, rowId){
+  if(RC.mode!=='yahtzee'||RC.phase!=='yBuild') return;
+  if(pIdx!==RC.current){ rcMsg('Si segna solo sul proprio segnapunti, nel proprio turno.','err'); return; }
+  const p=RC.players[pIdx];
+  p.sheet=p.sheet||{};
+  if(p.sheet[rowId]!==undefined&&p.sheet[rowId]!==null){ rcMsg('Riga già compilata.','err'); return; }
+  const sc=rcLiveScore();
+  const sat=rcCombosSatisfied(RC.version,RC.comp,RC.dice);
+  const anySat=Object.keys(sat).some(k=>sat[k] && (p.sheet[k]===undefined||p.sheet[k]===null));
+  if(!sat[rowId]){
+    if(anySat){ rcMsg('Hai realizzato una combinazione: devi segnare in una riga evidenziata (✓).','err'); return; }
+    p.sheet[rowId]=0;
+    rcMsg(`Nessuna combinazione realizzata: 0 punti sulla riga «${rowId}».`);
+    rcYahtzeeNext(); return;
+  }
+  if(rcKind()==='math' && !sc.valid){ rcMsg('L\'uguaglianza non è valida: sistemala prima di segnare punti.','err'); return; }
+  let pts=Math.max(0, sc.total-RC.yh.penalty);
+  /* bonus +3 per blu/verde/rosso con tutti e 4 i dadi del colore */
+  if(RC.version==='Pytagora' && ['blu','verde','rosso'].includes(rowId)){
+    const cc={}; RC.comp.forEach(t=>{const c=RC.dice[t.die].c; cc[c]=(cc[c]||0)+1;});
+    if((cc[rowId]||0)===4){ pts+=3; rcMsg('Tutti e 4 i dadi del colore: +3 pt bonus!','ok'); }
+  }
+  p.sheet[rowId]=pts;
+  rcMsg(`${p.name}: ${pts} punti sulla riga «${RC_VERSIONS[RC.version].yahtzee.find(c=>c.id===rowId).label}».`);
+  rcYahtzeeNext();
+}
+function rcYahtzeeNext(){
+  const p=RC.players[RC.current];
+  const done=Object.keys(p.sheet||{}).length;
+  RC.comp=[]; RC.dice.forEach(d=>{d.value=null;d.mark=false;});
+  RC.yh={penalty:0,rerolled:0,rolled:false};
+  if(done>=5){
+    /* prossimo giocatore non finito */
+    let next=-1;
+    for(let k=1;k<=RC.players.length;k++){
+      const j=(RC.current+k)%RC.players.length;
+      if(Object.keys(RC.players[j].sheet||{}).length<5){ next=j; break; }
+    }
+    if(next===-1){
+      RC.phase='over';
+      const totals=RC.players.map(pl=>Object.values(pl.sheet||{}).reduce((a,b)=>a+(b||0),0));
+      const best=Math.max(...totals);
+      const wins=RC.players.map((pl,i)=>({n:pl.name,t:totals[i]})).filter(x=>x.t===best);
+      rcMsg(`🏆 Fine della partita Yahtzee! Vince ${wins.map(w=>w.n).join(' e ')} con ${best} punti.`,'ok');
+      rcRender(); saveState(); return;
+    }
+    RC.current=next;
+  } else {
+    RC.current=(RC.current+1)%RC.players.length;
+    /* salta chi ha già finito */
+    let guard=0;
+    while(Object.keys(RC.players[RC.current].sheet||{}).length>=5 && guard++<RC.players.length){
+      RC.current=(RC.current+1)%RC.players.length;
+    }
+  }
+  RC.phase='yRoll';
+  rcMsg(`Tocca a ${rcPlayerName(RC.current)}: lancia i dadi.`);
+  rcRender(); saveState();
+}
+/* ---------- giocatori, versione, modalità ---------- */
+function rcAddPlayer(){
+  if(RC.players.length>=6){ rcMsg('Massimo 6 giocatori.','err'); return; }
+  const inp=document.getElementById('rc-newplayer');
+  const name=(inp.value||'').trim()||('Giocatore '+(RC.players.length+1));
+  RC.players.push({name, total:0, rounds:[], sheet:{}});
+  inp.value='';
+  if(RC.mode==='g3') rcSyncG3Target();
+  rcRender(); saveState();
+}
+function rcRemovePlayer(i){
+  if(RC.players.length<=1){ rcMsg('Serve almeno un giocatore.','err'); return; }
+  const p=RC.players[i];
+  modalOpen('Rimuovere '+p.name+'?', `<p>Verranno persi i suoi punteggi.</p>
+    <div class="row"><button id="del-yes" class="danger">Sì, rimuovi</button></div>`);
+  document.getElementById('del-yes').onclick=()=>{
+    RC.players.splice(i,1);
+    if(RC.current>=RC.players.length) RC.current=0;
+    modalClose(); if(RC.mode==='g3') rcSyncG3Target();
+    rcRender(); saveState();
+  };
+}
+function rcSyncG3Target(){
+  const t=RC.players.length===2?5:RC_VERSIONS[RC.version].targets.g3;
+  RC.target=t; document.getElementById('rc-target').value=t;
+}
+function rcSetVersion(v){
+  RC.version=v; rcBuildDice();
+  RC.players.forEach(p=>p.sheet={});
+  RC.comp=[]; RC.turnScores={}; RC.round=1; RC.current=0; RC.sharedRollDone=false;
+  RC.g3={lastContributor:-1,addedThisTurn:0,roundActive:false,startPlayer:0,rerollUsed:false};
+  RC.yh={penalty:0,rerolled:0,rolled:false};
+  rcApplyModeDefaults();
+  rcMsg(`Versione ${RC_VERSIONS[v].label}. Set di dadi: ${rcCfg()===RC_DEFAULT_DICE[v]?'predefinito (modificabile)':'personalizzato'}.`);
+  rcRender(); saveState();
+}
+function rcSetMode(m){
+  RC.mode=m;
+  RC.comp=[]; RC.turnScores={}; RC.round=1; RC.current=0; RC.sharedRollDone=false;
+  RC.g3={lastContributor:-1,addedThisTurn:0,roundActive:false,startPlayer:0,rerollUsed:false};
+  RC.yh={penalty:0,rerolled:0,rolled:false};
+  RC.dice.forEach(d=>{d.value=null;d.mark=false;});
+  RC.players.forEach(p=>{ if(m==='yahtzee') p.sheet={}; });
+  rcApplyModeDefaults();
+  rcRender(); saveState();
+}
+function rcApplyModeDefaults(){
+  const t=RC_VERSIONS[RC.version].targets;
+  if(RC.mode==='g1'){ RC.target=t.g1; RC.phase='needRoll'; }
+  else if(RC.mode==='g2'){ RC.target=t.g2; RC.phase='needRoll'; }
+  else if(RC.mode==='g3'){ rcSyncG3Target(); RC.phase='needRoll'; }
+  else { RC.phase='yRoll'; }
+  document.getElementById('rc-target').value=RC.target;
+}
+function rcResetMatch(){
+  modalOpen('Nuova partita?', '<p>Azzera punteggi, round e segnapunti di tutti i giocatori (nomi e configurazioni restano).</p><div class="row"><button id="reset-yes" class="danger">Sì, azzera</button></div>');
+  document.getElementById('reset-yes').onclick=()=>{
+    RC.players.forEach(p=>{p.total=0;p.rounds=[];p.sheet={};});
+    RC.turnScores={}; RC.round=1; RC.current=0; RC.comp=[]; RC.sharedRollDone=false;
+    RC.g3={lastContributor:-1,addedThisTurn:0,roundActive:false,startPlayer:0,rerollUsed:false};
+    RC.yh={penalty:0,rerolled:0,rolled:false};
+    rcBuildDice(); rcApplyModeDefaults();
+    modalClose(); rcMsg('Partita azzerata. Buono gioco!');
+    rcRender(); saveState();
+  };
+}
+/* ---------- configuratore dadi ---------- */
+function rcCfgToText(){
+  return rcCfg().map(d=>`${d.c}: ${d.f.join(', ')}`).join('\n');
+}
+function rcOpenConfig(){
+  modalOpen('⚙️ Configura i dadi — '+RC_VERSIONS[RC.version].label, `
+    <p class="muted">Una riga per dado, formato <code>colore: faccia1, faccia2, …</code> (13 righe).
+    Colori validi: ${Object.keys(RC_COLORS).join(', ')}.
+    In ABC usa <code>=</code> e <code>≠</code> per i jolly; in Parolandia prefix <code>*</code> per le parole speciali (★, +1 pt).
+    Le facce ufficiali non sono pubblicate: qui puoi trascrivere quelle del tuo gioco.</p>
+    <textarea id="cfg-text">${rcCfgToText()}</textarea>
+    <div class="row">
+      <button id="cfg-save" class="primary">Salva configurazione</button>
+      <button id="cfg-reset" class="danger">Ripristina predefiniti</button>
+    </div>`);
+  document.getElementById('cfg-save').onclick=()=>{
+    const lines=document.getElementById('cfg-text').value.split('\n').map(l=>l.trim()).filter(l=>l.length);
+    if(lines.length!==13){ rcMsg(`Servono esattamente 13 righe (ora ${lines.length}).`,'err'); return; }
+    const cfg=[];
+    for(const line of lines){
+      const m=line.match(/^([a-zà-ù]+)\s*:\s*(.+)$/i);
+      if(!m){ rcMsg(`Riga non valida: «${line}»`,'err'); return; }
+      const c=m[1].toLowerCase();
+      if(!RC_COLORS[c]){ rcMsg(`Colore sconosciuto: «${c}»`,'err'); return; }
+      const f=m[2].split(',').map(s=>s.trim()).filter(s=>s.length);
+      if(f.length===0){ rcMsg(`Il dado ${c} non ha facce.`,'err'); return; }
+      cfg.push({c, f});
+    }
+    RC.customCfg[RC.version]=cfg;
+    rcBuildDice(); rcApplyModeDefaults(); modalClose();
+    rcMsg('Configurazione salvata. I dadi sono stati ricostruiti.');
+    rcRender(); saveState();
+  };
+  document.getElementById('cfg-reset').onclick=()=>{
+    delete RC.customCfg[RC.version];
+    rcBuildDice(); rcApplyModeDefaults(); modalClose();
+    rcMsg('Set predefinito ripristinato.');
+    rcRender(); saveState();
+  };
+}
+function rcOpenHelp(){
+  const V=RC_VERSIONS[RC.version], t=V.targets;
+  const kindTxt = V.kind==='word' ? 'Si compongono PAROLE con le lettere uscite (1 pt per dado; primo jolly 0 pt, gli altri 1; +1 doppia, +2 tris; +1 dado azzurro, +2 dado fucsia; bonus di turno +2 al miglior punteggio unico, +1 se condiviso).'
+    : V.kind==='phrase' ? 'Si compongono FRASI di senso compiuto (1 pt per parola; +1 per le parole speciali ★; +1 con 12 dadi su 13, +2 con tutti e 13; bonus di turno come in ABC).'
+    : 'Si compongono UGUAGLIANZE valide (1 pt per dado; × vale 2 pt e ÷ 3 pt, tranne quando si opera con 1; una cifra usata come decina vale 2 pt, come centinaio 3 pt…; = vale 1 pt. Vietati: lati identici tipo 963=963, zeri iniziali, ×/÷ per zero, divisioni non esatte. Esempi dal regolamento: 5×8=40 → 8 pt; 7×8−4=50+2 → 12 pt; 750:75=8+2 → 16 pt).';
+  modalOpen('❓ Regolamento — '+V.label, `
+    <p>${kindTxt}</p>
+    <p><b>Modalità:</b></p>
+    <ul>
+      <li><b>Gioco 1 — Uno per volta</b>: ognuno lancia i propri 13 dadi; traguardo <b>${t.g1} pt</b>.</li>
+      <li><b>Gioco 2 — Tutti insieme</b>: un lancio vale per tutti, ognuno scrive/compone la propria; traguardo <b>${t.g2} pt</b>.</li>
+      <li><b>Gioco 3 — ${V.g3name}</b>: ${V.g3desc} Traguardo <b>${t.g3} pt</b> (5 se siete in 2).</li>
+      <li><b>Yahtzee solitario</b>: 5 combinazioni a testa, un lancio + al massimo 5 dadi rilanciati (−1 pt ciascuno).
+        Combinazioni: ${V.yahtzee.map(c=>c.label).join('; ')}.</li>
+    </ul>
+    <p><b>Torneo</b> (cartaceo): 3 partite, 10/7/6… pt e traguardi abbassati.</p>
+    <p class="muted">Ricorda: in questa app la validità di parole e frasi la decide il tavolo; per Pytagora la valida l\'app.</p>`);
+}
+/* ---------- binding ---------- */
+function rcBind(){
+  document.getElementById('rc-version').addEventListener('change',e=>rcSetVersion(e.target.value));
+  document.getElementById('rc-mode').addEventListener('change',e=>rcSetMode(e.target.value));
+  document.getElementById('rc-roll').onclick=rcDoRoll;
+  document.getElementById('rc-reroll').onclick=rcDoRerollUnused;
+  document.getElementById('rc-reroll-sel').onclick=rcDoRerollSelected;
+  document.getElementById('rc-clear').onclick=rcClearComp;
+  document.getElementById('rc-confirm').onclick=rcDoConfirm;
+  document.getElementById('rc-g3-pass').onclick=rcG3Pass;
+  document.getElementById('rc-g3-dubito').onclick=rcG3Dubito;
+  document.getElementById('rc-g3-complete').onclick=rcG3Complete;
+  document.getElementById('rc-g3-newround').onclick=rcG3NewRound;
+  document.getElementById('rc-addplayer').onclick=rcAddPlayer;
+  document.getElementById('rc-newplayer').addEventListener('keydown',e=>{ if(e.key==='Enter') rcAddPlayer(); });
+  document.getElementById('rc-target').addEventListener('change',e=>{
+    RC.target=Math.max(1,parseInt(e.target.value,10)||1); saveState();
+  });
+  document.getElementById('rc-config').onclick=rcOpenConfig;
+  document.getElementById('rc-help').onclick=rcOpenHelp;
+  document.getElementById('rc-reset').onclick=rcResetMatch;
+  document.getElementById('modal-close').onclick=modalClose;
+  document.getElementById('modal').addEventListener('click',e=>{ if(e.target.id==='modal') modalClose(); });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape') modalClose();
+    
+  });
+}
+/* ==========================================================================
+   POLIMINIX — geometria pura, risolutore, generatore di sfide
+   ========================================================================== */
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function pmNormalize(cells){
+  const minX=Math.min(...cells.map(c=>c[0])), minY=Math.min(...cells.map(c=>c[1]));
+  return cells.map(c=>[c[0]-minX,c[1]-minY]).sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+}
+function pmKey(cells){ return pmNormalize(cells).map(c=>c.join(',')).join(';'); }
+function pmCellSet(cells){ const s=new Set(); cells.forEach(c=>s.add(c[0]+','+c[1])); return s; }
+function pmBBox(cells){
+  const xs=cells.map(c=>c[0]), ys=cells.map(c=>c[1]);
+  return {minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)};
+}
+/* tutte le orientazioni distinte (4 rotazioni × 2 riflessi) */
+function pmOrientations(cells){
+  const seen=new Set(), out=[];
+  let base=cells.map(c=>c.slice());
+  for(let f=0;f<2;f++){
+    let cur=base.map(c=>c.slice());
+    for(let r=0;r<4;r++){
+      const k=pmKey(cur);
+      if(!seen.has(k)){ seen.add(k); out.push(pmNormalize(cur)); }
+      cur=cur.map(([x,y])=>[-y,x]);
+    }
+    base=base.map(([x,y])=>[-x,y]);
+  }
+  return out;
+}
+function pmArea(cells){ return cells.length; }
+function pmPerimeter(cells){
+  const s=pmCellSet(cells); let p=0;
+  const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+  cells.forEach(([x,y])=>dirs.forEach(([dx,dy])=>{ if(!s.has((x+dx)+','+(y+dy))) p++; }));
+  return p;
+}
+function pmIsConnected(cells){
+  if(cells.length<=1) return true;
+  const s=pmCellSet(cells);
+  const seen=new Set([cells[0].join(',')]); const st=[cells[0]];
+  while(st.length){
+    const [x,y]=st.pop();
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
+      const k=(x+dx)+','+(y+dy);
+      if(s.has(k)&&!seen.has(k)){ seen.add(k); st.push([x+dx,y+dy]); }
+    });
+  }
+  return seen.size===cells.length;
+}
+/* buchi = celle vuote racchiuse nel bounding box; conta le componenti connesse */
+function pmHoles(cells){
+  const s=pmCellSet(cells); const b=pmBBox(cells);
+  const outside=new Set(); const q=[];
+  for(let x=b.minX;x<=b.maxX;x++){ q.push([x,b.minY]); q.push([x,b.maxY]); }
+  for(let y=b.minY;y<=b.maxY;y++){ q.push([b.minX,y]); q.push([b.maxX,y]); }
+  while(q.length){
+    const [x,y]=q.pop(); const k=x+','+y;
+    if(x<b.minX||x>b.maxX||y<b.minY||y>b.maxY) continue;
+    if(s.has(k)||outside.has(k)) continue;
+    outside.add(k);
+    q.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
+  }
+  const holeCells=[];
+  for(let x=b.minX;x<=b.maxX;x++)for(let y=b.minY;y<=b.maxY;y++){
+    const k=x+','+y; if(!s.has(k)&&!outside.has(k)) holeCells.push([x,y]);
+  }
+  const hs=pmCellSet(holeCells); const visited=new Set(); let count=0;
+  holeCells.forEach(([x,y])=>{
+    const k=x+','+y; if(visited.has(k)) return;
+    count++; const st=[[x,y]]; visited.add(k);
+    while(st.length){
+      const [cx,cy]=st.pop();
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
+        const nk=(cx+dx)+','+(cy+dy);
+        if(hs.has(nk)&&!visited.has(nk)){ visited.add(nk); st.push([cx+dx,cy+dy]); }
+      });
+    }
+  });
+  return {count, cells:holeCells};
+}
+/* assi di simmetria della figura */
+function pmSymmetry(cells){
+  const s=pmCellSet(cells); const b=pmBBox(cells);
+  const has=(x,y)=>s.has(x+','+y);
+  const axes=[];
+  const W=b.maxX-b.minX, H=b.maxY-b.minY;
+  let v=true,h=true;
+  cells.forEach(([x,y])=>{
+    if(!has(b.minX+b.maxX-x,y)) v=false;
+    if(!has(x,b.minY+b.maxY-y)) h=false;
+  });
+  if(v) axes.push('verticale');
+  if(h) axes.push('orizzontale');
+  if(W===H){
+    let d1=true,d2=true;
+    cells.forEach(([x,y])=>{
+      const rx=x-b.minX, ry=y-b.minY;
+      if(!has(b.minX+ry,b.minY+rx)) d1=false;
+      if(!has(b.minX+(W-ry),b.minY+(W-rx))) d2=false;
+    });
+    if(d1) axes.push('diagonale ↘');
+    if(d2) axes.push('diagonale ↗');
+  }
+  return axes;
+}
+function pmIsFullRect(cells){
+  const b=pmBBox(cells);
+  const W=b.maxX-b.minX+1, H=b.maxY-b.minY+1;
+  return cells.length===W*H;
+}
+function pmIsSquare(cells){
+  const b=pmBBox(cells);
+  return (b.maxX-b.minX)===(b.maxY-b.minY)&&pmIsFullRect(cells);
+}
+
+/* risolutore exact-cover con backtracking (con limite di iterazioni) */
+function pmSolve(targetCells, pieceIds, maxIter){
+  maxIter=maxIter||400000;
+  const target=pmCellSet(targetCells);
+  if(target.size===0) return {sol:[], iter:0};
+  const pieces=pieceIds.filter(id=>PM_PIECES[id]).map(id=>({id, ors:pmOrientations(PM_PIECES[id].cells)}));
+  let iter=0;
+  const placement=[], used=new Set(), covered=new Set();
+  function firstUncovered(){
+    for(const k of target){ if(!covered.has(k)) return k; }
+    return null;
+  }
+  function bt(){
+    if(++iter>maxIter) return 'limit';
+    const k=firstUncovered();
+    if(k===null) return 'ok';
+    const [x,y]=k.split(',').map(Number);
+    for(let pi=0;pi<pieces.length;pi++){
+      if(used.has(pieces[pi].id)) continue;
+      for(const or of pieces[pi].ors){
+        for(const [ox,oy] of or){
+          const dx=x-ox, dy=y-oy;
+          const cells=or.map(([cx,cy])=>[cx+dx,cy+dy]);
+          const keys=cells.map(c=>c[0]+','+c[1]);
+          if(keys.some(kk=>!target.has(kk)||covered.has(kk))) continue;
+          used.add(pieces[pi].id);
+          keys.forEach(kk=>covered.add(kk));
+          placement.push({id:pieces[pi].id, cells});
+          const r=bt();
+          if(r==='ok') return 'ok';
+          if(r==='limit') return 'limit';
+          placement.pop();
+          keys.forEach(kk=>covered.delete(kk));
+          used.delete(pieces[pi].id);
+        }
+      }
+    }
+    return 'fail';
+  }
+  const r=bt();
+  if(r==='ok') return {sol:placement.slice(), iter};
+  return {sol:null, iter, limited:r==='limit'};
+}
+
+/* generatore di sagome garantite risolvibili (costruite posando pezzi a caso) */
+function pmGenerateShape(kit, size, opts){
+  opts=opts||{};
+  const minP=opts.minPieces||3;
+  const maxP=opts.maxPieces||Math.min(8,kit.length);
+  for(let attempt=0;attempt<300;attempt++){
+    const n=minP+Math.floor(Math.random()*(maxP-minP+1));
+    const shuffled=kit.slice().sort(()=>Math.random()-0.5).slice(0,Math.min(n,kit.length));
+    const placed=[]; const occupied=new Set();
+    let ok=true;
+    for(const id of shuffled){
+      if(!PM_PIECES[id]){ ok=false; break; }
+      const ors=pmOrientations(PM_PIECES[id].cells);
+      let done=false;
+      for(let t=0;t<80&&!done;t++){
+        const or=ors[Math.floor(Math.random()*ors.length)];
+        const w=Math.max(...or.map(c=>c[0]))+1, h=Math.max(...or.map(c=>c[1]))+1;
+        if(w>size||h>size) continue;
+        const px=Math.floor(Math.random()*(size-w+1)), py=Math.floor(Math.random()*(size-h+1));
+        const cells=or.map(([x,y])=>[x+px,y+py]);
+        const keys=cells.map(c=>c[0]+','+c[1]);
+        if(keys.some(k=>occupied.has(k))) continue;
+        keys.forEach(k=>occupied.add(k));
+        placed.push({id, cells}); done=true;
+      }
+      if(!done){ ok=false; break; }
+    }
+    if(ok&&placed.length>=minP){
+      const cells=placed.flatMap(p=>p.cells);
+      if(opts.connected&&!pmIsConnected(cells)) continue;
+      return {cells, placement:placed};
+    }
+  }
+  return null;
+}
+
+/* requisiti del Gioco 2 */
+function pmReqText(req){
+  switch(req.type){
+    case 'area':      return `Componi una figura di AREA ${req.value} quadratini.`;
+    case 'perimeter': return `Componi una figura di PERIMETRO ${req.value}.`;
+    case 'areaPerim': return `Componi una figura di area ${req.area} E perimetro ${req.per}.`;
+    case 'symmetric': return `Componi una FIGURA SIMMETRICA usando esattamente ${req.pieces} polimini.`;
+    case 'square':    return `Componi un QUADRATO di lato ${req.side}${req.holes?` con ${req.holes} buchi`:''}.`;
+    case 'rectArea':  return `Componi un RETTANGOLO pieno di area ${req.area}.`;
+  }
+  return '';
+}
+function pmCheckRequirement(req, cells, pieceCount){
+  if(!cells||cells.length===0) return {ok:false, details:'figura vuota'};
+  switch(req.type){
+    case 'area': {
+      const a=pmArea(cells);
+      return {ok:a===req.value, details:`area ${a} su ${req.value} richieste`};
+    }
+    case 'perimeter': {
+      const p=pmPerimeter(cells);
+      return {ok:p===req.value, details:`perimetro ${p} su ${req.value} richiesto`};
+    }
+    case 'areaPerim': {
+      const a=pmArea(cells), p=pmPerimeter(cells);
+      return {ok:a===req.area&&p===req.per, details:`area ${a}/${req.area}, perimetro ${p}/${req.per}`};
+    }
+    case 'symmetric': {
+      const axes=pmSymmetry(cells);
+      return {ok:axes.length>0&&pieceCount===req.pieces,
+              details:`assi di simmetria: ${axes.join(', ')||'nessuno'}; pezzi usati ${pieceCount}/${req.pieces}`};
+    }
+    case 'square': {
+      const b=pmBBox(cells);
+      const side=b.maxX-b.minX+1;
+      const holes=pmHoles(cells).count;
+      const ok=pmIsSquare(cells)&&side===req.side&&holes===(req.holes||0);
+      return {ok, details:`quadrato pieno: ${pmIsSquare(cells)?'sì':'no'}; lato ${side}/${req.side}; buchi ${holes}/${req.holes||0}`};
+    }
+    case 'rectArea': {
+      const a=pmArea(cells);
+      const ok=pmIsFullRect(cells)&&a===req.area;
+      return {ok, details:`rettangolo pieno: ${pmIsFullRect(cells)?'sì':'no'}; area ${a}/${req.area}`};
+    }
+  }
+  return {ok:false, details:'requisito sconosciuto'};
+}
+function pmGenerateProblem(kit, size){
+  for(let attempt=0;attempt<80;attempt++){
+    const g=pmGenerateShape(kit, size, {minPieces:3, maxPieces:Math.min(8,kit.length), connected:true});
+    if(!g) continue;
+    const cells=g.cells, area=pmArea(cells), per=pmPerimeter(cells);
+    const axes=pmSymmetry(cells), n=g.placement.length;
+    const b=pmBBox(cells), W=b.maxX-b.minX+1, H=b.maxY-b.minY+1;
+    const cands=[{type:'area',value:area},{type:'perimeter',value:per},{type:'areaPerim',area,per}];
+    if(axes.length) cands.push({type:'symmetric', pieces:n});
+    if(pmIsSquare(cells)) cands.push({type:'square', side:W, holes:0});
+    if(pmIsFullRect(cells)&&W!==H) cands.push({type:'rectArea', area});
+    const req=cands[Math.floor(Math.random()*cands.length)];
+    return {req, shape:cells, nPieces:n};
+  }
+  return null;
+}
+/* verifica copertura di una sagoma */
+function pmCheckCover(targetCells, placedCells){
+  const t=pmCellSet(targetCells), p=pmCellSet(placedCells);
+  let missing=0, extra=0, covered=0;
+  t.forEach(k=>{ if(p.has(k)) covered++; else missing++; });
+  p.forEach(k=>{ if(!t.has(k)) extra++; });
+  return {ok:missing===0&&extra===0&&t.size>0, missing, extra, covered, total:t.size};
+}
+
+/* ==========================================================================
+   POLIMINIX — stato
+   ========================================================================== */
+const PM = {
+  mode:'cover', size:10,
+  kit:PM_DEFAULT_KIT.slice(),
+  target:[],                 // celle della sagoma
+  placed:[],                 // [{id, cells, colorIdx}]
+  selected:null, selCells:null,
+  req:null,                  // requisito del Gioco 2
+  players:[],                // [{name,total}]
+  turnoFace:null, provaFace:null,
+  timer:{running:false, left:0, id:null}
+};
+const PM_PALETTE=['#e05252','#3fa34d','#3d7bd9','#e8912d','#35b6c9','#d63d9a','#8a5a34','#7d5ba6',
+  '#4d908e','#f9844a','#577590','#43aa8b','#f94144','#90be6d','#f9c74f','#f8961e','#b56576','#6d597a',
+  '#355070','#eaac8b'];
+/* ==========================================================================
+   POLIMINIX — motore e interfaccia
+   ========================================================================== */
+function pmMsg(text, type){
+  const m=document.getElementById('pm-message');
+  m.textContent=text; m.className='message'+(type?' '+type:'');
+}
+function pmOccupied(){
+  const s=new Set();
+  PM.placed.forEach(p=>p.cells.forEach(c=>s.add(c[0]+','+c[1])));
+  return s;
+}
+function pmCanPlace(cells){
+  const occ=pmOccupied();
+  return cells.every(([x,y])=>x>=0&&y>=0&&x<PM.size&&y<PM.size&&!occ.has(x+','+y));
+}
+function pmPieceSVG(cells, color, px){
+  px=px||14;
+  const b=pmBBox(cells);
+  const w=b.maxX-b.minX+1, h=b.maxY-b.minY+1;
+  let rects='';
+  cells.forEach(([x,y])=>{
+    rects+=`<rect x="${(x-b.minX)*px}" y="${(y-b.minY)*px}" width="${px-1}" height="${px-1}" rx="2" fill="${color}"/>`;
+  });
+  return `<svg width="${w*px}" height="${h*px}" viewBox="0 0 ${w*px} ${h*px}">${rects}</svg>`;
+}
+
+/* ---------- click e hover sulla griglia ---------- */
+function pmCellClick(x,y){
+  if(PM.mode==='draw'){
+    if(pmOccupied().has(x+','+y)) return;
+    const i=PM.target.findIndex(c=>c[0]===x&&c[1]===y);
+    if(i>=0) PM.target.splice(i,1); else PM.target.push([x,y]);
+    pmRenderAll(); saveState(); return;
+  }
+  if(PM.selected&&PM.selCells){
+    const anchor=PM.selCells[0];
+    const dx=x-anchor[0], dy=y-anchor[1];
+    const cells=PM.selCells.map(([cx,cy])=>[cx+dx,cy+dy]);
+    if(!pmCanPlace(cells)){ pmMsg('Qui il pezzo non ci sta (fuori griglia o sovrapposizione).','err'); return; }
+    PM.placed.push({id:PM.selected, cells, colorIdx:Math.max(0,PM.kit.indexOf(PM.selected))});
+    PM.selected=null; PM.selCells=null;
+    pmRenderAll(); saveState(); return;
+  }
+  const pIdx=PM.placed.findIndex(p=>p.cells.some(c=>c[0]===x&&c[1]===y));
+  if(pIdx>=0){
+    const p=PM.placed[pIdx];
+    PM.placed.splice(pIdx,1);
+    PM.selected=p.id; PM.selCells=pmNormalize(p.cells);
+    pmRenderAll(); saveState();
+  }
+}
+function pmClearHover(){
+  document.querySelectorAll('#pm-board .cell[data-hover]').forEach(el=>{
+    el.style.outline=''; delete el.dataset.hover;
+  });
+}
+function pmHover(x,y,on){
+  pmClearHover();
+  if(!on||!PM.selected||!PM.selCells||PM.mode==='draw') return;
+  const anchor=PM.selCells[0];
+  const dx=x-anchor[0], dy=y-anchor[1];
+  const cells=PM.selCells.map(([cx,cy])=>[cx+dx,cy+dy]);
+  const valid=pmCanPlace(cells);
+  cells.forEach(([cx,cy])=>{
+    if(cx<0||cy<0||cx>=PM.size||cy>=PM.size) return;
+    const el=document.querySelector(`#pm-board .cell[data-x="${cx}"][data-y="${cy}"]`);
+    if(el){
+      el.style.outline=valid?'2px dashed #3d7bd9':'2px dashed #c0392b';
+      el.style.outlineOffset='-2px';
+      el.dataset.hover='1';
+    }
+  });
+}
+function pmRotate(){ if(!PM.selected||!PM.selCells) return; PM.selCells=pmNormalize(PM.selCells.map(([x,y])=>[-y,x])); pmRenderAll(); }
+function pmFlip(){ if(!PM.selected||!PM.selCells) return; PM.selCells=pmNormalize(PM.selCells.map(([x,y])=>[-x,y])); pmRenderAll(); }
+
+/* ---------- rendering ---------- */
+function pmRenderBoard(){
+  const b=document.getElementById('pm-board');
+  b.style.gridTemplateColumns=`repeat(${PM.size}, 30px)`;
+  b.innerHTML='';
+  const tset=pmCellSet(PM.target);
+  const occ=new Map();
+  PM.placed.forEach((p,pi)=>p.cells.forEach(c=>occ.set(c[0]+','+c[1],pi)));
+  for(let y=0;y<PM.size;y++)for(let x=0;x<PM.size;x++){
+    const cell=document.createElement('div');
+    cell.className='cell';
+    const k=x+','+y;
+    if(tset.has(k)) cell.classList.add('target');
+    if(occ.has(k)){
+      const pi=occ.get(k);
+      const p=PM.placed[pi];
+      cell.classList.add('filled');
+      if(tset.has(k)) cell.classList.add('filled');
+      const pc=document.createElement('div');
+      pc.className='pc';
+      pc.style.background=PM_PALETTE[(p.colorIdx||0)%PM_PALETTE.length];
+      pc.textContent=PM_PIECES[p.id]?PM_PIECES[p.id].name:'';
+      pc.style.color='#fff'; pc.style.fontSize='11px'; pc.style.fontWeight='700';
+      pc.style.display='flex'; pc.style.alignItems='center'; pc.style.justifyContent='center';
+      cell.appendChild(pc);
+    }
+    cell.dataset.x=x; cell.dataset.y=y;
+    cell.onclick=()=>pmCellClick(x,y);
+    cell.onmouseenter=()=>pmHover(x,y,true);
+    cell.onmouseleave=()=>pmHover(x,y,false);
+    b.appendChild(cell);
+  }
+}
+function pmRenderTray(){
+  const t=document.getElementById('pm-tray'); t.innerHTML='';
+  const placedIds=new Set(PM.placed.map(p=>p.id));
+  PM.kit.forEach((id,idx)=>{
+    if(!PM_PIECES[id]) return;
+    const div=document.createElement('div');
+    const isPlaced=placedIds.has(id);
+    div.className='piece'+(PM.selected===id?' sel':'')+(isPlaced?' placed':'');
+    div.innerHTML=pmPieceSVG(PM_PIECES[id].cells, PM_PALETTE[idx%PM_PALETTE.length])+
+      `<div class="muted" style="text-align:center;font-size:11px">${PM_PIECES[id].cat} ${PM_PIECES[id].name}</div>`;
+    if(!isPlaced){
+      div.onclick=()=>{ PM.selected=id; PM.selCells=pmNormalize(PM_PIECES[id].cells); pmRenderAll(); };
+      div.title='Clicca per prendere il pezzo';
+    }
+    t.appendChild(div);
+  });
+  document.getElementById('pm-selected-label').textContent = PM.selected?
+    `In mano: ${PM_PIECES[PM.selected].cat} «${PM_PIECES[PM.selected].name}» — clicca sulla griglia per posarlo (R ruota, F ribalta)` :
+    'Nessun pezzo in mano: clicca un pezzo nel vassoio';
+  document.getElementById('pm-remove-sel').disabled=!PM.selected;
+}
+function pmRenderStatus(){
+  const s=document.getElementById('pm-status');
+  const placedCells=PM.placed.flatMap(p=>p.cells);
+  if(PM.mode==='cover'){
+    if(PM.target.length===0){
+      s.textContent='Nessuna sagoma: premi «Nuova sfida» per generarla, oppure passa a «Disegna la tua sagoma».';
+    } else {
+      const chk=pmCheckCover(PM.target, placedCells);
+      s.textContent=`Sagoma di ${PM.target.length} celle · coperte ${chk.covered}/${chk.total} · pezzi posati: ${PM.placed.length}`+
+        (chk.extra?` · ⚠ ${chk.extra} celle fuori sagoma`:'');
+    }
+  } else if(PM.mode==='problem'){
+    if(placedCells.length===0){
+      s.textContent='Costruisci una figura libera con i pezzi del kit che soddisfi il requisito, poi premi «Verifica».';
+    } else {
+      const axes=pmSymmetry(placedCells);
+      s.textContent=`La tua figura: area ${pmArea(placedCells)}, perimetro ${pmPerimeter(placedCells)}, `+
+        `${PM.placed.length} pezzi, simmetria: ${axes.join(', ')||'nessuna'}.`;
+    }
+  } else {
+    s.textContent=`Disegna la sagoma cliccando le celle (area attuale: ${PM.target.length} quadratini). `+
+      `Poi passa a «Ricopri la figura» per risolverla.`;
+  }
+}
+function pmRenderRequirement(){
+  const r=document.getElementById('pm-requirement');
+  if(PM.mode==='problem'&&PM.req){
+    r.classList.remove('hidden');
+    r.textContent='🎯 '+pmReqText(PM.req);
+  } else r.classList.add('hidden');
+}
+function pmRenderDiceFaces(){
+  const t=document.getElementById('pm-turno-face'), p=document.getElementById('pm-prova-face');
+  if(PM.turnoFace===null||PM.turnoFace===undefined) t.classList.add('hidden');
+  else { t.classList.remove('hidden'); t.textContent='🎲 TURNO: '+PM_TURNO_FACES[PM.turnoFace]; }
+  if(PM.provaFace===null||PM.provaFace===undefined) p.classList.add('hidden');
+  else { p.classList.remove('hidden'); p.textContent='🎲 PROVA: '+PM_PROVA_FACES[PM.provaFace]; }
+}
+function pmRenderTimer(){
+  const d=document.getElementById('pm-timer-display');
+  d.textContent=PM.timer.left>0?PM.timer.left+'″':'--';
+  d.classList.toggle('low', PM.timer.left>0&&PM.timer.left<=10);
+}
+function pmRenderPlayers(){
+  const w=document.getElementById('pm-players');
+  let html='<div class="row">'+
+    '<input id="pm-newplayer" type="text" placeholder="Nome giocatore" maxlength="20">'+
+    '<button id="pm-addplayer">＋ Aggiungi</button>'+
+    '<button id="pm-reset-pts" class="danger">↺ Azzera punteggi</button>'+
+    '<span class="muted">Traguardo 12 punti: assegna 3/2/1 pt con i pulsanti secondo il dado TURNO.</span></div>';
+  if(PM.players.length){
+    html+='<table class="sb"><tr><th>Giocatore</th><th>Punti</th><th>Assegna</th><th></th></tr>';
+    PM.players.forEach((p,i)=>{
+      html+=`<tr><td>${esc(p.name)}</td><td class="num"><b>${p.total}</b>/12</td><td>`+
+        `<button data-pt="1" data-i="${i}">+1</button> <button data-pt="2" data-i="${i}">+2</button> <button data-pt="3" data-i="${i}">+3</button>`+
+        `</td><td><button class="danger" data-del="${i}">✕</button></td></tr>`;
+    });
+    html+='</table>';
+  } else {
+    html+='<p class="muted">Nessun giocatore: aggiungine uno per tenere il punteggio delle sfide.</p>';
+  }
+  w.innerHTML=html;
+  document.getElementById('pm-addplayer').onclick=pmAddPlayer;
+  document.getElementById('pm-reset-pts').onclick=()=>{
+    modalOpen('Azzerare i punteggi?', '<p>Tutti i giocatori tornano a 0 punti.</p><div class="row"><button id="pm-reset-yes" class="danger">Sì, azzera</button></div>');
+    document.getElementById('pm-reset-yes').onclick=()=>{
+      PM.players.forEach(p=>p.total=0); modalClose(); pmRenderAll(); saveState();
+    };
+  };
+  w.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>pmAward(parseInt(b.dataset.i,10),parseInt(b.dataset.pt,10)));
+  w.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    PM.players.splice(parseInt(b.dataset.del,10),1); pmRenderAll(); saveState();
+  });
+}
+function pmRenderAll(){
+  pmRenderBoard(); pmRenderTray(); pmRenderStatus(); pmRenderRequirement();
+  pmRenderDiceFaces(); pmRenderTimer(); pmRenderPlayers();
+}
+
+/* ---------- azioni ---------- */
+function pmAddPlayer(){
+  if(PM.players.length>=4){ pmMsg('Massimo 4 giocatori.','err'); return; }
+  const inp=document.getElementById('pm-newplayer');
+  const name=(inp.value||'').trim()||('Giocatore '+(PM.players.length+1));
+  PM.players.push({name, total:0});
+  pmRenderAll(); saveState();
+}
+function pmAward(i,pts){
+  if(!PM.players[i]) return;
+  PM.players[i].total+=pts;
+  if(PM.players[i].total>=12){
+    pmMsg(`🏆 ${PM.players[i].name} raggiunge ${PM.players[i].total} punti: traguardo dei 12 superato!`,'ok');
+  }
+  pmRenderAll(); saveState();
+}
+function pmNewChallenge(){
+  PM.placed=[]; PM.selected=null; PM.selCells=null;
+  if(PM.mode==='problem'){
+    const p=pmGenerateProblem(PM.kit, PM.size);
+    PM.target=[];
+    if(!p){ PM.req=null; pmMsg('Generazione non riuscita: allarga la griglia o arricchisci il kit.','err'); pmRenderAll(); saveState(); return; }
+    PM.req=p.req;
+    pmMsg('Nuovo problema: '+pmReqText(p.req)+' Costruisci la figura e premi «Verifica».','ok');
+  } else if(PM.mode==='draw'){
+    PM.target=[]; PM.req=null;
+    pmMsg('Griglia pulita: clicca le celle per disegnare la tua sagoma.');
+  } else {
+    const g=pmGenerateShape(PM.kit, PM.size, {minPieces:3, maxPieces:Math.min(8,PM.kit.length), connected:true});
+    PM.req=null;
+    if(!g){ pmMsg('Generazione non riuscita: prova una griglia più grande o un kit più ricco.','err'); pmRenderAll(); saveState(); return; }
+    PM.target=g.cells;
+    pmMsg(`Nuova sagoma di ${g.cells.length} celle, sicuramente risolvibile con il tuo kit. Buona copertura!`,'ok');
+  }
+  pmRenderAll(); saveState();
+}
+function pmClearAll(){
+  PM.placed=[]; PM.selected=null; PM.selCells=null;
+  if(PM.mode==='draw') PM.target=[];
+  pmMsg('Lavagna pulita.');
+  pmRenderAll(); saveState();
+}
+function pmVerify(){
+  const placedCells=PM.placed.flatMap(p=>p.cells);
+  if(PM.mode==='problem'){
+    if(!PM.req){ pmMsg('Genera prima un problema con «Nuova sfida».','err'); return; }
+    const r=pmCheckRequirement(PM.req, placedCells, PM.placed.length);
+    if(r.ok) pmMsg('🎉 Requisito soddisfatto! ('+r.details+')','ok');
+    else pmMsg('Non ancora: '+r.details+'.','err');
+    return;
+  }
+  if(PM.target.length===0){ pmMsg('Non c\'è una sagoma da ricoprire: genera una sfida o disegnarla.','err'); return; }
+  const chk=pmCheckCover(PM.target, placedCells);
+  if(chk.ok) pmMsg(`🎉 Sagoma completamente coperta con ${PM.placed.length} pezzi!`,'ok');
+  else pmMsg(`Non ancora: mancano ${chk.missing} celle e ${chk.extra} sono fuori sagoma.`,'err');
+}
+function pmSolveClick(){
+  if(PM.mode==='problem'){
+    pmMsg('Nel Gioco 2 non c\'è una sagoma fissa: costruisci una figura che soddisfi il requisito e premi «Verifica».');
+    return;
+  }
+  if(PM.target.length===0){ pmMsg('Prima genera o disegna una sagoma.','err'); return; }
+  const doIt=()=>{
+    const res=pmSolve(PM.target, PM.kit);
+    if(res.sol){
+      PM.placed=res.sol.map(s=>({id:s.id, cells:s.cells, colorIdx:Math.max(0,PM.kit.indexOf(s.id))}));
+      PM.selected=null; PM.selCells=null;
+      pmMsg(`💡 Eccoti una soluzione con ${res.sol.length} pezzi (esplorate ${res.iter} combinazioni).`,'ok');
+    } else if(res.limited){
+      pmMsg(`Risolutore fermato al limite di ${res.iter} tentativi: sagoma molto difficile o servono più pezzi.`,'err');
+    } else {
+      pmMsg('Nessuna soluzione con i pezzi del kit attuale: aggiungi pezzi da «Configura kit».','err');
+    }
+    pmRenderAll(); saveState();
+  };
+  if(PM.placed.length){
+    modalOpen('Mostrare la soluzione?', '<p>I pezzi posati saranno rimossi e sostituiti da una soluzione calcolata dal risolutore.</p><div class="row"><button id="solve-yes" class="primary">Sì, mostra</button></div>');
+    document.getElementById('solve-yes').onclick=()=>{ modalClose(); doIt(); };
+  } else doIt();
+}
+function pmTimerToggle(){
+  const T=PM.timer;
+  const btn=document.getElementById('pm-timer-btn');
+  if(T.running){
+    clearInterval(T.id); T.running=false; btn.textContent='⏱️ Riprendi timer'; pmRenderTimer(); return;
+  }
+  if(T.left<=0) T.left=Math.max(5,parseInt(document.getElementById('pm-timer-secs').value,10)||60);
+  T.running=true; btn.textContent='⏸️ Pausa timer';
+  T.id=setInterval(()=>{
+    T.left--;
+    if(T.left<=0){
+      clearInterval(T.id); T.running=false; T.left=0;
+      btn.textContent='⏱️ Avvia timer';
+      pmMsg('⏰ Tempo scaduto!','err');
+    }
+    pmRenderTimer();
+  },1000);
+  pmRenderTimer();
+}
+function pmOpenKit(){
+  let html='<p class="muted">Il kit ufficiale (8 pentamini, 4 tetramini, 2 trimini, 1 domino) non è pubblicato pezzo per pezzo: '+
+    'seleziona qui i tuoi pezzi e salva. Clicca una card per includere/escludere il pezzo.</p><div class="kit-grid">';
+  Object.keys(PM_PIECES).forEach(id=>{
+    const on=PM.kit.includes(id);
+    html+=`<div class="kit-item ${on?'on':''}" data-kit="${id}">${pmPieceSVG(PM_PIECES[id].cells,'#3d7bd9',10)}`+
+      `<span>${PM_PIECES[id].cat} ${PM_PIECES[id].name}</span></div>`;
+  });
+  html+='</div><div class="row"><button id="kit-save" class="primary">Salva kit</button>'+
+    '<button id="kit-default" class="danger">Ripristina predefinito</button><span id="kit-count" class="muted"></span></div>';
+  modalOpen('🧩 Configura il kit di polimini', html);
+  const upd=()=>{
+    const n=document.querySelectorAll('[data-kit].on').length;
+    document.getElementById('kit-count').textContent=n+' pezzi selezionati';
+  };
+  document.querySelectorAll('[data-kit]').forEach(el=>el.onclick=()=>{ el.classList.toggle('on'); upd(); });
+  upd();
+  document.getElementById('kit-save').onclick=()=>{
+    const sel=[...document.querySelectorAll('[data-kit].on')].map(el=>el.dataset.kit);
+    if(sel.length===0){ pmMsg('Seleziona almeno un pezzo.','err'); return; }
+    PM.kit=sel;
+    PM.placed=PM.placed.filter(p=>sel.includes(p.id));
+    PM.selected=null; PM.selCells=null;
+    modalClose(); pmMsg(`Kit aggiornato: ${sel.length} pezzi.`); pmRenderAll(); saveState();
+  };
+  document.getElementById('kit-default').onclick=()=>{
+    PM.kit=PM_DEFAULT_KIT.slice();
+    PM.placed=PM.placed.filter(p=>PM.kit.includes(p.id));
+    PM.selected=null; PM.selCells=null;
+    modalClose(); pmMsg('Kit predefinito ripristinato (15 pezzi).'); pmRenderAll(); saveState();
+  };
+}
+
+/* ---------- binding ---------- */
+function pmBind(){
+  document.getElementById('pm-mode').addEventListener('change',e=>{
+    PM.mode=e.target.value;
+    PM.req=null; PM.selected=null; PM.selCells=null;
+    if(PM.mode==='problem') PM.target=[];
+    pmRenderAll(); saveState();
+  });
+  document.getElementById('pm-size').addEventListener('change',e=>{
+    PM.size=parseInt(e.target.value,10);
+    PM.placed=[]; PM.target=[]; PM.selected=null; PM.selCells=null; PM.req=null;
+    pmMsg('Griglia cambiata: lavagna pulita.');
+    pmRenderAll(); saveState();
+  });
+  document.getElementById('pm-new').onclick=pmNewChallenge;
+  document.getElementById('pm-clear').onclick=pmClearAll;
+  document.getElementById('pm-check').onclick=pmVerify;
+  document.getElementById('pm-solve').onclick=pmSolveClick;
+  document.getElementById('pm-kit').onclick=pmOpenKit;
+  document.getElementById('pm-rotate').onclick=pmRotate;
+  document.getElementById('pm-flip').onclick=pmFlip;
+  document.getElementById('pm-remove-sel').onclick=()=>{ PM.selected=null; PM.selCells=null; pmRenderAll(); };
+  document.getElementById('pm-turno').onclick=()=>{ PM.turnoFace=Math.floor(Math.random()*PM_TURNO_FACES.length); pmRenderDiceFaces(); saveState(); };
+  document.getElementById('pm-prova').onclick=()=>{ PM.provaFace=Math.floor(Math.random()*PM_PROVA_FACES.length); pmRenderDiceFaces(); saveState(); };
+  document.getElementById('pm-timer-btn').onclick=pmTimerToggle;
+}
+/* ==========================================================================
+   TAB, PERSISTENZA, AVVIO
+   ========================================================================== */
+let activeTab='rc';
+function switchTab(which){
+  activeTab=which;
+  document.getElementById('tab-rc').classList.toggle('active', which==='rc');
+  document.getElementById('tab-pm').classList.toggle('active', which==='pm');
+  document.getElementById('section-rc').classList.toggle('hidden', which!=='rc');
+  document.getElementById('section-pm').classList.toggle('hidden', which!=='pm');
+}
+function saveState(){
+  try{
+    const data={
+      rc:{version:RC.version, mode:RC.mode, target:RC.target, customCfg:RC.customCfg,
+          players:RC.players, round:RC.round, current:RC.current},
+      pm:{mode:PM.mode, size:PM.size, kit:PM.kit, players:PM.players,
+          target:PM.target, placed:PM.placed, req:PM.req,
+          turnoFace:PM.turnoFace, provaFace:PM.provaFace}
+    };
+    localStorage.setItem('rcpm.v1', JSON.stringify(data));
+  }catch(e){ /* storage non disponibile: si continua senza persistenza */ }
+}
+function loadState(){
+  try{
+    const raw=localStorage.getItem('rcpm.v1');
+    return raw?JSON.parse(raw):null;
+  }catch(e){ return null; }
+}
+function initApp(){
+  const st=loadState();
+  if(st&&st.rc){
+    RC.version=st.rc.version||'ABC';
+    RC.mode=st.rc.mode||'g1';
+    RC.customCfg=st.rc.customCfg||{};
+    RC.players=(st.rc.players&&st.rc.players.length)?st.rc.players:null;
+    RC.round=st.rc.round||1;
+    RC.current=Math.min(st.rc.current||0, Math.max(0,(RC.players?RC.players.length:1)-1));
+  }
+  if(!RC.players||!RC.players.length){
+    RC.players=[{name:'Giocatore 1',total:0,rounds:[],sheet:{}},
+                {name:'Giocatore 2',total:0,rounds:[],sheet:{}}];
+  }
+  RC.players.forEach(p=>{ if(!p.sheet) p.sheet={}; if(!p.rounds) p.rounds=[]; });
+  if(st&&st.pm){
+    PM.mode=st.pm.mode||'cover';
+    PM.size=st.pm.size||10;
+    PM.kit=(st.pm.kit&&st.pm.kit.length)?st.pm.kit:PM_DEFAULT_KIT.slice();
+    PM.players=st.pm.players||[];
+    PM.target=st.pm.target||[];
+    PM.placed=(st.pm.placed||[]).map(p=>({id:p.id, cells:p.cells, colorIdx:p.colorIdx||0}));
+    PM.req=st.pm.req||null;
+    PM.turnoFace=(st.pm.turnoFace===undefined)?null:st.pm.turnoFace;
+    PM.provaFace=(st.pm.provaFace===undefined)?null:st.pm.provaFace;
+  }
+  document.getElementById('rc-version').value=RC.version;
+  document.getElementById('rc-mode').value=RC.mode;
+  document.getElementById('pm-mode').value=PM.mode;
+  document.getElementById('pm-size').value=String(PM.size);
+  const savedTarget=(st&&st.rc&&st.rc.target)?st.rc.target:null;
+  rcBuildDice();
+  rcApplyModeDefaults();
+  if(savedTarget){ RC.target=savedTarget; document.getElementById('rc-target').value=savedTarget; }
+  rcBind(); pmBind();
+  document.getElementById('tab-rc').onclick=()=>switchTab('rc');
+  document.getElementById('tab-pm').onclick=()=>switchTab('pm');
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){ modalClose(); return; }
+    if(activeTab!=='pm'||!PM.selected) return;
+    if(e.key==='r'||e.key==='R'){ pmRotate(); }
+    else if(e.key==='f'||e.key==='F'){ pmFlip(); }
+  });
+  rcRender(); pmRenderAll();
+  switchTab('rc');
+}
+
+/* export per i test automatici (Node) — ignorato dal browser */
+if(typeof module!=='undefined'&&module.exports){
+  module.exports={
+    rcScoreWord, rcScorePhrase, rcScoreMath, rcScore, rcCombosSatisfied, rcMathNumbers,
+    rcNormOp, rcIsJolly, rcFaceLabel, rcIsSpecial,
+    pmNormalize, pmKey, pmOrientations, pmArea, pmPerimeter, pmHoles, pmSymmetry,
+    pmIsFullRect, pmIsSquare, pmIsConnected, pmSolve, pmGenerateShape, pmGenerateProblem,
+    pmCheckRequirement, pmCheckCover, pmReqText, pmCellSet, pmBBox,
+    RC_COLORS, RC_DEFAULT_DICE, RC_VERSIONS, PM_PIECES, PM_DEFAULT_KIT,
+    PM_TURNO_FACES, PM_PROVA_FACES
+  };
+}
+if(typeof document!=='undefined'&&document.getElementById('tab-rc')){
+  initApp();
+}
+</script>
+</body>
+</html>
