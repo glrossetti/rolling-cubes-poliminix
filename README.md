@@ -3,7 +3,7 @@
 Web app in **un unico file HTML** (`index.html`) che porta i giochi da tavolo
 **Rolling Cubes** (ABC, Parolandia, Pytagora) e **Poliminix** sullo schermo:
 dadi virtuali, punteggi automatici, griglia interattiva con verifica delle
-coperture e risolutore. Funziona offline, senza installazioni e senza racecolta
+coperture e risolutore. Funziona offline, senza installazioni e senza raccolta
 dati: lo stato di gioco resta nel browser di chi la usa.
 
 ## Come si usa
@@ -32,7 +32,7 @@ Progetto **indipendente e non ufficiale**, senza affiliazione con gli editori.
 Ispirato ai regolamenti ufficiali di **CreativaMente srl** e dell'**associazione
 ToKalon APS** (progetto *Matematica per tutti*). Nomi, giochi e meccaniche
 appartengono ai rispettivi titolari. Le facce dei dadi e le sagome delle carte
-officiali non sono pubblicate nei regolamenti: i set preimpostati sono
+ufficiali non sono pubblicate nei regolamenti: i set preimpostati sono
 ricostituzioni giocabili, modificabili dall'interfaccia.
 
 ## Fonti
